@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мой первый файл</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 2rem 1.25rem;
+      color: #faf6ff;
+      background: radial-gradient(ellipse at 68% 24%, #30224d, transparent 62%),
+                  linear-gradient(145deg, #090d1c, #19122c 60%, #10182d);
+      font-family: system-ui, sans-serif;
+    }
+
+    main {
+      width: min(100%, 56rem);
+      text-align: center;
+      animation: appear 900ms ease-out both;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      line-height: 1.12;
+      text-wrap: balance;
+      text-shadow: 0 0 1.6rem #c49bff66;
+    }
+
+    button {
+      margin-top: 2rem;
+      padding: .8rem 1.5rem;
+      border: 1px solid #e8cfff;
+      border-radius: 999px;
+      background: #e8cfff;
+      color: #211333;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #f5eaff; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+
+    .confetti {
+      position: fixed;
+      z-index: 1;
+      pointer-events: none;
+      border-radius: 2px;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(1rem); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      main { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Привет! Это мой первый файл, который собрал ИИ-агент</h1>
+    <button type="button">Нажми меня</button>
+  </main>
+
+  <script>
+    const button = document.querySelector('button');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const colors = ['#e8cfff', '#ff84ad', '#83eeef', '#ffe087', '#a8acff'];
+
+    button.addEventListener('click', () => {
+      const bounds = button.getBoundingClientRect();
+      const originX = bounds.left + bounds.width / 2;
+      const originY = bounds.top + bounds.height / 2;
+      const still = reducedMotion.matches;
+      const count = still ? 24 : 80;
+      const spread = Math.min(innerWidth * 0.44, 360);
+
+      for (let index = 0; index < count; index++) {
+        const piece = document.createElement('span');
+        const angle = Math.random() * Math.PI * 2;
+        const distance = spread * (0.25 + Math.random() * 0.75);
+        const x = Math.cos(angle) * distance;
+        const y = Math.sin(angle) * distance * 0.65;
+        const turn = Math.random() * 720 - 360;
+
+        piece.className = 'confetti';
+        piece.setAttribute('aria-hidden', 'true');
+        piece.style.left = `${originX}px`;
+        piece.style.top = `${originY}px`;
+        piece.style.width = `${5 + Math.random() * 6}px`;
+        piece.style.height = `${4 + Math.random() * 5}px`;
+        piece.style.backgroundColor = colors[index % colors.length];
+        document.body.append(piece);
+
+        const burst = `translate(${x}px, ${y - 60}px) rotate(${turn}deg)`;
+        const keyframes = still
+          ? [{ transform: burst, opacity: 1 }, { transform: burst, opacity: 0 }]
+          : [
+              { transform: 'translate(0, 0)', opacity: 1 },
+              { transform: burst, opacity: 1, offset: 0.45 },
+              { transform: `translate(${x * 1.18}px, ${y + 230}px) rotate(${turn * 2}deg)`, opacity: 0 }
+            ];
+
+        piece.animate(keyframes, { duration: still ? 450 : 1000 + Math.random() * 450 })
+          .onfinish = () => piece.remove();
+      }
+    });
+  </script>
+</body>
+</html>
