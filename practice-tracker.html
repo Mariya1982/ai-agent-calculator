@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Трекер задач</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #eef4f2;
+      color: #172e2a;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      width: min(100% - 2rem, 42rem);
+      margin: clamp(2rem, 8vw, 5rem) auto;
+    }
+
+    h1 { margin: 0 0 1.25rem; font-size: clamp(2rem, 6vw, 3rem); }
+    h2 { margin: 0 0 0.75rem; font-size: 1.25rem; }
+
+    form, section {
+      padding: clamp(1rem, 4vw, 1.5rem);
+      border: 1px solid #cbdad5;
+      border-radius: 1rem;
+      background: #fff;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) auto;
+      align-items: end;
+      gap: 0.75rem;
+    }
+
+    label { display: block; margin-bottom: 0.375rem; font-weight: 600; }
+
+    input, select, button {
+      min-height: 2.75rem;
+      border: 1px solid #8a9e97;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font: inherit;
+    }
+
+    input, select { width: 100%; background: #fff; color: inherit; }
+
+    button {
+      border-color: #145447;
+      background: #145447;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: #0c4035; }
+    :focus-visible { outline: 2px solid #1469a5; outline-offset: 3px; }
+
+    #task-error { grid-column: 1 / -1; margin: 0; color: #a12621; }
+    #empty-state { margin: 0; color: #49645c; }
+    section { margin-top: 1rem; }
+    ul { list-style: none; margin: 0; padding: 0; }
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.75rem 0;
+      border-top: 1px solid #dce7e3;
+    }
+
+    .task-title { flex: 1 1 13rem; min-width: 0; overflow-wrap: anywhere; }
+
+    .department {
+      padding: 0.25rem 0.625rem;
+      border-radius: 1rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .sales { background: #def1e4; color: #225438; }
+    .support { background: #e2edff; color: #24467d; }
+    .marketing { background: #f3e5ff; color: #633581; }
+
+    @media (max-width: 36rem) {
+      form { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Трекер задач</h1>
+    <form id="task-form">
+      <div>
+        <label for="task-title">Название задачи</label>
+        <input id="task-title" type="text" aria-describedby="task-error">
+      </div>
+      <div>
+        <label for="department">Отдел</label>
+        <select id="department">
+          <option value="sales">Продажи</option>
+          <option value="support">Поддержка</option>
+          <option value="marketing">Маркетинг</option>
+        </select>
+      </div>
+      <button type="submit">Добавить</button>
+      <p id="task-error" role="alert" hidden>Введите название задачи.</p>
+    </form>
+
+    <section aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading">Список задач</h2>
+      <p id="empty-state">Задач пока нет.</p>
+      <ul id="tasks" aria-live="polite"></ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector('#task-form');
+    const titleInput = document.querySelector('#task-title');
+    const departmentSelect = document.querySelector('#department');
+    const taskList = document.querySelector('#tasks');
+    const emptyState = document.querySelector('#empty-state');
+    const error = document.querySelector('#task-error');
+
+    function clearError() {
+      error.hidden = true;
+      titleInput.removeAttribute('aria-invalid');
+    }
+
+    titleInput.addEventListener('input', clearError);
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const title = titleInput.value.trim();
+
+      if (!title) {
+        titleInput.setAttribute('aria-invalid', 'true');
+        error.hidden = false;
+        titleInput.focus();
+        return;
+      }
+
+      const department = departmentSelect.selectedOptions[0];
+      const task = document.createElement('li');
+      const taskTitle = document.createElement('span');
+      taskTitle.className = 'task-title';
+      taskTitle.textContent = title;
+
+      const badge = document.createElement('span');
+      badge.classList.add('department', department.value);
+      badge.textContent = department.textContent;
+
+      task.append(taskTitle, badge);
+      taskList.append(task);
+      emptyState.hidden = true;
+      clearError();
+      titleInput.value = '';
+      titleInput.focus();
+    });
+  </script>
+</body>
+</html>
