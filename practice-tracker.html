@@ -36,9 +36,9 @@
       gap: 0.75rem;
     }
 
-    label { display: block; margin-bottom: 0.375rem; font-weight: 600; }
+    form label { display: block; margin-bottom: 0.375rem; font-weight: 600; }
 
-    input, select, button {
+    #task-title, select, button {
       min-height: 2.75rem;
       border: 1px solid #8a9e97;
       border-radius: 0.5rem;
@@ -46,7 +46,7 @@
       font: inherit;
     }
 
-    input, select { width: 100%; background: #fff; color: inherit; }
+    #task-title, select { width: 100%; background: #fff; color: inherit; }
 
     button {
       border-color: #145447;
@@ -56,13 +56,46 @@
       cursor: pointer;
     }
 
-    button:hover { background: #0c4035; }
+    button:enabled:hover { background: #0c4035; }
     :focus-visible { outline: 2px solid #1469a5; outline-offset: 3px; }
 
     #task-error { grid-column: 1 / -1; margin: 0; color: #a12621; }
     #empty-state { margin: 0; color: #49645c; }
     section { margin-top: 1rem; }
     ul { list-style: none; margin: 0; padding: 0; }
+
+    .task-toolbar, .department-filters, .task-actions, .task-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .task-toolbar {
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    .department-filters { margin-bottom: 0.75rem; }
+    #active-count { margin: 0; }
+
+    .secondary {
+      border-color: #9eb4ab;
+      background: #fff;
+      color: #145447;
+    }
+
+    .secondary:enabled:hover { background: #eef4f2; }
+
+    .secondary[aria-pressed="true"], .secondary[aria-pressed="true"]:hover {
+      border-color: #145447;
+      background: #145447;
+      color: #fff;
+    }
+
+    button:disabled { opacity: 0.6; cursor: default; }
+    .task-status { min-height: 2.75rem; cursor: pointer; }
+    .task-status input { accent-color: #145447; }
 
     li {
       display: flex;
@@ -75,6 +108,8 @@
     }
 
     .task-title { flex: 1 1 13rem; min-width: 0; overflow-wrap: anywhere; }
+
+    li[data-completed="true"] .task-title { text-decoration: line-through; }
 
     .department {
       padding: 0.25rem 0.625rem;
@@ -114,6 +149,16 @@
 
     <section aria-labelledby="tasks-heading">
       <h2 id="tasks-heading">Список задач</h2>
+      <div class="task-toolbar">
+        <p id="active-count" role="status">Активных задач: 0</p>
+        <button id="clear-completed" class="secondary" type="button" disabled>Очистить выполненные</button>
+      </div>
+      <div class="department-filters" role="group" aria-label="Фильтр по отделам">
+        <button class="secondary" type="button" data-filter="all" aria-pressed="true">Все</button>
+        <button class="secondary" type="button" data-filter="sales" aria-pressed="false">Продажи</button>
+        <button class="secondary" type="button" data-filter="support" aria-pressed="false">Поддержка</button>
+        <button class="secondary" type="button" data-filter="marketing" aria-pressed="false">Маркетинг</button>
+      </div>
       <p id="empty-state">Задач пока нет.</p>
       <ul id="tasks" aria-live="polite"></ul>
     </section>
@@ -126,6 +171,94 @@
     const taskList = document.querySelector('#tasks');
     const emptyState = document.querySelector('#empty-state');
     const error = document.querySelector('#task-error');
+
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    const activeCount = document.querySelector('#active-count');
+    const clearCompleted = document.querySelector('#clear-completed');
+
+    let tasks = [];
+    let selectedFilter = 'all';
+
+    function updateSummary() {
+      const active = tasks.filter((task) => !task.completed).length;
+      activeCount.textContent = `Активных задач: ${active}`;
+      clearCompleted.disabled = active === tasks.length;
+    }
+
+    function createTaskRow(task) {
+      const row = document.createElement('li');
+      const taskTitle = document.createElement('span');
+      taskTitle.className = 'task-title';
+      taskTitle.textContent = task.title;
+
+      const badge = document.createElement('span');
+      badge.classList.add('department', task.department);
+      badge.textContent = task.departmentName;
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const status = document.createElement('label');
+      status.className = 'task-status';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.setAttribute('aria-label', `Выполнение задачи «${task.title}»`);
+      const statusText = document.createElement('span');
+      status.append(checkbox, statusText);
+
+      function showStatus() {
+        checkbox.checked = task.completed;
+        row.dataset.completed = task.completed;
+        statusText.textContent = task.completed ? 'Выполнена' : 'Активна';
+      }
+
+      checkbox.addEventListener('change', () => {
+        task.completed = checkbox.checked;
+        showStatus();
+        updateSummary();
+      });
+      showStatus();
+
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'secondary';
+      removeButton.textContent = 'Удалить';
+      removeButton.setAttribute('aria-label', `Удалить задачу «${task.title}»`);
+      removeButton.addEventListener('click', () => {
+        tasks = tasks.filter((entry) => entry !== task);
+        renderTasks();
+        const nextControl = taskList.querySelector('button') || titleInput;
+        nextControl.focus();
+      });
+
+      actions.append(status, removeButton);
+      row.append(taskTitle, badge, actions);
+      return row;
+    }
+
+    function renderTasks() {
+      const visibleTasks = tasks.filter((task) => selectedFilter === 'all' || task.department === selectedFilter);
+      taskList.replaceChildren(...visibleTasks.map(createTaskRow));
+      emptyState.hidden = visibleTasks.length > 0;
+      emptyState.textContent = tasks.length ? 'В этом отделе нет задач.' : 'Задач пока нет.';
+      updateSummary();
+    }
+
+    filterButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        selectedFilter = button.dataset.filter;
+        filterButtons.forEach((filterButton) => {
+          filterButton.setAttribute('aria-pressed', filterButton === button);
+        });
+        renderTasks();
+      });
+    });
+
+    clearCompleted.addEventListener('click', () => {
+      tasks = tasks.filter((task) => !task.completed);
+      renderTasks();
+      document.querySelector('[data-filter][aria-pressed="true"]').focus();
+    });
 
     function clearError() {
       error.hidden = true;
@@ -146,18 +279,13 @@
       }
 
       const department = departmentSelect.selectedOptions[0];
-      const task = document.createElement('li');
-      const taskTitle = document.createElement('span');
-      taskTitle.className = 'task-title';
-      taskTitle.textContent = title;
-
-      const badge = document.createElement('span');
-      badge.classList.add('department', department.value);
-      badge.textContent = department.textContent;
-
-      task.append(taskTitle, badge);
-      taskList.append(task);
-      emptyState.hidden = true;
+      tasks.push({
+        title,
+        department: department.value,
+        departmentName: department.textContent,
+        completed: false
+      });
+      renderTasks();
       clearError();
       titleInput.value = '';
       titleInput.focus();
