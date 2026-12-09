@@ -116,12 +116,50 @@
     .chart-legend span:first-child::before { border-top: 3px dashed #a44c24; }
     .chart-card figcaption { font-weight: 700; }
     .proposal-card { overflow-wrap: anywhere; }
-    .proposal-doc h3 { font-size: clamp(1.2rem, 2.8vw, 1.65rem); line-height: 1.25; }
-    .proposal-doc section { margin-top: 1rem; }
+    .proposal-header { padding-bottom: 1rem; border-bottom: 2px solid #218064; }
+    .proposal-header h3 {
+      font-size: clamp(1.2rem, 2.8vw, 1.65rem);
+      line-height: 1.25;
+      margin-top: .65rem;
+    }
+    .proposal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: .45rem .75rem;
+    }
+    .proposal-badge {
+      padding: .2rem .55rem;
+      border: 1px solid #aacdc0;
+      border-radius: .35rem;
+      background: #e9f4ed;
+      color: #155543;
+      font-size: .85rem;
+      font-weight: 700;
+    }
+    .proposal-meta time { color: #435c55; font-size: .9rem; }
+    .proposal-section {
+      margin-top: .8rem;
+      padding: .8rem 1rem;
+      border: 1px solid #d5e4dd;
+      border-left: .25rem solid #218064;
+      border-radius: .5rem;
+    }
     .proposal-doc h4 { margin: 0 0 .3em; }
     .proposal-doc p + p { margin-top: .2em; }
     .proposal-doc ol { margin: .35em 0; padding-left: 1.4em; }
-    .proposal-doc .chart-card { padding: .75rem; }
+    .proposal-doc .chart-card { padding: .5rem 0 0; border: 0; }
+    .proposal-staff-total { font-weight: 700; border-top: 1px solid #d5e4dd; padding-top: .3em; }
+    .proposal-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      gap: .5rem;
+      margin: .65rem 0 0;
+    }
+    .proposal-metrics > div { background: #f0f7f3; border: 1px solid #cee2d8; border-radius: .4rem; padding: .5rem .65rem; }
+    .proposal-metrics dt { color: #435c55; font-size: .9em; }
+    .proposal-metrics dd { margin: .15em 0 0; font-weight: 700; color: #153f35; }
     .proposal-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
     .proposal-card [role="status"]:not(:empty) { margin-top: .5rem; }
     .projection-hint { margin-top: .75rem; color: #435c55; }
@@ -183,7 +221,12 @@
       main > :not(#projection), #projection > :not(#proposal), .proposal-actions, #copy-status { display: none; }
       #projection[hidden], #proposal[hidden] { display: none; }
       #proposal, .proposal-doc .chart-card { padding: 0; border: 0; background: transparent; }
-      .proposal-doc h3 { font-size: 16pt; }
+      .proposal-doc h3 { font-size: 15pt; }
+      .proposal-header { padding-bottom: .5rem; }
+      .proposal-badge, .proposal-metrics > div { background: transparent; }
+      .proposal-section { margin-top: .45rem; padding: .45rem .65rem; }
+      .proposal-metrics { gap: .35rem; margin-top: .35rem; }
+      .proposal-metrics > div { padding: .3rem .45rem; break-inside: avoid; }
       .proposal-doc h4 { font-size: 11pt; }
       .proposal-doc h3, .proposal-doc h4 { break-after: avoid; }
       .proposal-doc p, .proposal-doc li { orphans: 2; widows: 2; }
@@ -346,9 +389,15 @@
       <button id="generate-proposal" type="button" aria-controls="proposal" aria-expanded="false">Сформировать КП на согласование</button>
       <article id="proposal" class="proposal-card" aria-labelledby="proposal-heading" hidden>
         <div class="proposal-doc" id="proposal-document">
-          <h3 id="proposal-heading">Коммерческое предложение (обоснование внедрения ИИ-агента) на согласование руководителю</h3>
+          <header class="proposal-header">
+            <div class="proposal-meta">
+              <span class="proposal-badge" id="proposal-badge">Служебная записка / На согласование</span>
+              <time id="proposal-date"></time>
+            </div>
+            <h3 id="proposal-heading">Коммерческое предложение (обоснование внедрения ИИ-агента) на согласование руководителю</h3>
+          </header>
           <div id="proposal-text"></div>
-          <section class="chart-section" aria-labelledby="proposal-chart-heading">
+          <section class="proposal-section chart-section" aria-labelledby="proposal-chart-heading">
             <h4 id="proposal-chart-heading">6. График окупаемости (точка безубыточности)</h4>
             <figure class="chart-card">
               <div class="chart-legend">
@@ -429,6 +478,8 @@
     const proposalText = document.querySelector('#proposal-text');
     const proposalDocument = document.querySelector('#proposal-document');
     const proposalHeading = document.querySelector('#proposal-heading');
+    const proposalBadge = document.querySelector('#proposal-badge');
+    const proposalDate = document.querySelector('#proposal-date');
     const proposalChart = document.querySelector('#proposal-chart');
     const proposalChartHeading = document.querySelector('#proposal-chart-heading');
     const proposalCaption = document.querySelector('#proposal-chart-caption');
@@ -436,7 +487,7 @@
     const copyProposal = document.querySelector('#copy-proposal');
     const copyStatus = document.querySelector('#copy-status');
     const hourFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6 });
-    const rubles = new Intl.NumberFormat('ru-RU');
+    const rubles = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
     const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
@@ -648,20 +699,28 @@
       resetCopyFeedback();
     }
 
+    function operatingDays(day, tariff) {
+      return Math.max(0, day - tariff.developmentDays);
+    }
+
+    function accumulatedCost(implementationCost, tariff, day) {
+      return implementationCost + tariff.maintenance * (operatingDays(day, tariff) / monthlyWorkDays);
+    }
+
     function projectReturn(implementationCost, tariff, routine) {
       const dailySaving = routine.dailyCost * routineAutomationShare;
       const monthlySaving = routine.dailyCost * (monthlyWorkDays * routineAutomationShare);
       const monthlyMargin = monthlySaving - tariff.maintenance;
       const marginTolerance = Number.EPSILON * tariff.maintenance * 4;
-      const totalCost = implementationCost + tariff.maintenance * projectionMonths;
-      const savings = dailySaving * (projectionDays - tariff.developmentDays);
+      const totalCost = accumulatedCost(implementationCost, tariff, projectionDays);
+      const savings = dailySaving * operatingDays(projectionDays, tariff);
       if (!Number.isFinite(savings)) return null;
 
       const netBenefit = savings - totalCost;
       let intersection = null;
       let paybackDay = null;
       if (monthlyMargin > marginTolerance) {
-        intersection = (implementationCost + dailySaving * tariff.developmentDays) / (monthlyMargin / monthlyWorkDays);
+        intersection = tariff.developmentDays + implementationCost / (monthlyMargin / monthlyWorkDays);
         // Keep exact whole-day crossings on that day despite floating-point noise.
         const nearestDay = Math.round(intersection);
         const tolerance = Number.EPSILON * intersection * 4;
@@ -682,13 +741,17 @@
       return day > projectionDays ? `${term} (за пределами 6 месяцев)` : term;
     }
 
+    function formatProjectionCost(amount) {
+      return `${rubles.format(amount)} руб.`;
+    }
+
     function showProjection(result) {
       projection = result;
       projectionPanel.querySelector('#projection-highlight').classList.toggle('is-positive', result.netBenefit > 0);
-      projectionPanel.querySelector('#project-cost').textContent = formatRoutineCost(result.totalCost);
-      projectionPanel.querySelector('#project-savings').textContent = formatRoutineCost(result.savings);
-      projectionPanel.querySelector('#net-benefit').textContent = formatRoutineCost(result.netBenefit);
-      projectionPanel.querySelector('#roi-value').textContent = `${rublesWithKopecks.format(result.roi)}%`;
+      projectionPanel.querySelector('#project-cost').textContent = formatProjectionCost(result.totalCost);
+      projectionPanel.querySelector('#project-savings').textContent = formatProjectionCost(result.savings);
+      projectionPanel.querySelector('#net-benefit').textContent = formatProjectionCost(result.netBenefit);
+      projectionPanel.querySelector('#roi-value').textContent = `${rubles.format(result.roi)}%`;
       projectionPanel.hidden = false;
       renderPaybackChart(result);
     }
@@ -703,26 +766,25 @@
     function renderPaybackChart(result, svg = chart, caption = chartCaption, displayWidth = svg.clientWidth) {
       const width = Math.max(240, Math.min(780, Math.floor(displayWidth)));
       const height = 265;
-      const left = 64;
+      const upper = Math.max(result.totalCost, result.savings);
+      const left = Math.min(Math.floor(width * .43), Math.max(56, rubles.format(upper).length * 7 + 12));
       const right = width - 18;
       const top = 27;
       const bottom = height - 43;
-      const upper = Math.max(result.totalCost, result.savings);
       const x = day => left + day / projectionDays * (right - left);
       const y = amount => bottom - amount / upper * (bottom - top);
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.setAttribute('height', height);
 
       const plot = [chartElement('text', { x: 4, y: 15 }, 'Рубли')];
-      const axisNumbers = new Intl.NumberFormat('ru-RU', {
-        notation: upper >= 1e15 ? 'scientific' : 'compact', maximumFractionDigits: 1
-      });
-
       for (let tick = 0; tick <= 4; tick++) {
         const amount = upper * (tick / 4);
         const row = y(amount);
         plot.push(chartElement('line', { x1: left, x2: right, y1: row, y2: row, class: 'chart-grid' }));
-        plot.push(chartElement('text', { x: left - 8, y: row + 4, 'text-anchor': 'end' }, axisNumbers.format(amount)));
+        const label = rubles.format(amount);
+        const fit = label.length * 7 > left - 12
+          ? { textLength: left - 12, lengthAdjust: 'spacingAndGlyphs' } : {};
+        plot.push(chartElement('text', { x: left - 8, y: row + 4, 'text-anchor': 'end', ...fit }, label));
       }
 
       for (let month = 0; month <= projectionMonths; month++) {
@@ -734,7 +796,7 @@
       plot.push(chartElement('text', { x: (left + right) / 2, y: bottom + 36, 'text-anchor': 'middle' }, 'Календарные дни'));
       plot.push(chartElement('polyline', {
         class: 'chart-cost',
-        points: `${x(0)},${y(result.implementationCost)} ${x(projectionDays)},${y(result.totalCost)}`
+        points: `${x(0)},${y(result.implementationCost)} ${x(result.tariff.developmentDays)},${y(result.implementationCost)} ${x(projectionDays)},${y(result.totalCost)}`
       }));
       plot.push(chartElement('polyline', {
         class: 'chart-saving',
@@ -743,7 +805,7 @@
 
       if (result.paybackDay !== null && result.paybackDay <= projectionDays) {
         const crossing = Math.min(result.intersection, projectionDays);
-        const cost = result.implementationCost + result.tariff.maintenance * (crossing / monthlyWorkDays);
+        const cost = accumulatedCost(result.implementationCost, result.tariff, crossing);
         plot.push(chartElement('circle', {
           cx: x(crossing), cy: y(cost), r: 6, class: 'chart-break-even'
         }));
@@ -753,7 +815,7 @@
       svg.replaceChildren(
         chartElement('title', { id: `${svg.id}-title` }, 'Накопленные затраты и экономия за 180 календарных дней'),
         chartElement('desc', { id: `${svg.id}-description` },
-          `Экономия начинается после ${result.tariff.developmentDays} рабочих дней разработки. К концу полугодия затраты составят ${formatRoutineCost(result.totalCost)}, экономия — ${formatRoutineCost(result.savings)}. ${caption.textContent}`),
+          `Обслуживание и экономия начинаются после ${result.tariff.developmentDays} рабочих дней разработки. К концу полугодия затраты составят ${formatProjectionCost(result.totalCost)}, экономия — ${formatProjectionCost(result.savings)}. ${caption.textContent}`),
         ...plot
       );
     }
@@ -761,7 +823,7 @@
     function proposalSections(result) {
       const { tariff, routine, implementationCost, discountLabel, level, netBenefit, roi } = result;
       const selectedTasks = [...tasks.querySelectorAll('input:checked')].map(input => input.labels[0].textContent.trim());
-      const staffLines = routine.breakdown.map(({ grade, count, hours, dailyCost }) =>
+      const staffLines = routine.breakdown.filter(entry => entry.count > 0).map(({ grade, count, hours, dailyCost }) =>
         `${grade}: ${rubles.format(count)} чел., ${hourFormat.format(hours)} ч/день, ${formatRoutineCost(dailyCost)} в день, ${formatRoutineCost(dailyCost * monthlyWorkDays)} в месяц.`
       );
 
@@ -773,28 +835,28 @@
           `Срок разработки: ${tariff.developmentDays} рабочих дней.`
         ] },
         { title: 'Текущие затраты отдела на рутину', lines: [
-          ...staffLines,
-          `Итого: ${rubles.format(routine.employees)} чел., ${hourFormat.format(routine.hours)} ч/день, ${formatRoutineCost(routine.dailyCost)} в день, ${formatRoutineCost(routine.dailyCost * monthlyWorkDays)} в месяц.`,
-          `Страховые взносы работодателя (+30%): ${routine.includesContributions ? 'учтены' : 'не учтены'}.`
-        ] },
+          ...staffLines
+        ], total: `Итого: ${rubles.format(routine.employees)} чел., ${hourFormat.format(routine.hours)} ч/день, ${formatRoutineCost(routine.dailyCost)} в день, ${formatRoutineCost(routine.dailyCost * monthlyWorkDays)} в месяц.`,
+        note: `Страховые взносы работодателя (+30%): ${routine.includesContributions ? 'учтены' : 'не учтены'}.` },
         { title: 'Бюджет проекта', lines: [
           `Базовая цена внедрения: ${formatRoutineCost(tariff.implementation)}`,
           `Применённая скидка: ${discountLabel}%.`,
-          `Итоговая стоимость внедрения: ${formatRoutineCost(implementationCost)}`,
           `Ежемесячное обслуживание: ${formatRoutineCost(tariff.maintenance)}`
-        ] },
+        ], metrics: [['Итоговая стоимость внедрения', formatRoutineCost(implementationCost)]] },
         { title: 'Финансовый эффект и окупаемость за 6 месяцев', lines: [
-          `Накопленные затраты: ${formatRoutineCost(result.totalCost)}`,
-          `Накопленная экономия: ${formatRoutineCost(result.savings)}`,
-          paybackLabel(result.paybackDay),
-          `Чистая выгода: ${formatRoutineCost(netBenefit)}`,
-          `ROI: ${rublesWithKopecks.format(roi)}%`
+          `Накопленные затраты: ${formatProjectionCost(result.totalCost)}`,
+          `Накопленная экономия: ${formatProjectionCost(result.savings)}`
+        ], metrics: [
+          ['Окупаемость', paybackLabel(result.paybackDay).replace(/^Окупаемость: /, '')],
+          ['Чистая выгода', formatProjectionCost(netBenefit)],
+          ['ROI', `${rubles.format(roi)}%`]
         ] }
       ];
     }
 
-    function renderProposalSection({ title, intro, items, lines }, index) {
+    function renderProposalSection({ title, intro, items, lines, total, note, metrics }, index) {
       const section = document.createElement('section');
+      section.className = 'proposal-section';
       const heading = document.createElement('h4');
       heading.textContent = `${index + 1}. ${title}`;
       section.append(heading);
@@ -811,26 +873,47 @@
         section.append(description, list);
       }
 
-      for (const line of lines ?? []) {
+      for (const line of [...(lines ?? []), total, note].filter(Boolean)) {
         const paragraph = document.createElement('p');
+        if (line === total) paragraph.className = 'proposal-staff-total';
         paragraph.textContent = line;
         section.append(paragraph);
+      }
+
+      if (metrics) {
+        const grid = document.createElement('dl');
+        grid.className = 'proposal-metrics';
+        for (const [label, value] of metrics) {
+          const card = document.createElement('div');
+          const term = document.createElement('dt');
+          const amount = document.createElement('dd');
+          term.textContent = label;
+          amount.textContent = value;
+          card.append(term, amount);
+          grid.append(card);
+        }
+        section.append(grid);
       }
       return section;
     }
 
     function openProposal() {
       const sections = proposalSections(projection);
+      const today = new Date();
+      proposalDate.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' }).format(today);
+      proposalDate.dateTime = new Intl.DateTimeFormat('sv-SE').format(today);
       proposalText.replaceChildren(...sections.map(renderProposalSection));
       resetCopyFeedback();
       proposal.hidden = false;
       generateProposal.setAttribute('aria-expanded', 'true');
       renderPaybackChart(projection, proposalChart, proposalCaption);
-      const blocks = sections.map(({ title, intro, items, lines }, index) => [
+      const blocks = sections.map(({ title, intro, items, lines, total, note, metrics }, index) => [
         `${index + 1}. ${title}`,
-        ...(items ? [intro, ...items.map((item, number) => `${number + 1}) ${item}`)] : lines)
-      ].join('\n'));
-      proposalCopyText = [proposalHeading.textContent, ...blocks, [
+        ...(items ? [intro, ...items.map((item, number) => `${number + 1}) ${item}`)] : lines),
+        total, note,
+        ...(metrics ?? []).map(([label, value]) => `${label}: ${value}`)
+      ].filter(Boolean).join('\n'));
+      proposalCopyText = [`${proposalBadge.textContent} · ${proposalDate.textContent}\n${proposalHeading.textContent}`, ...blocks, [
         proposalChartHeading.textContent,
         'По горизонтали — календарные дни от 0 до 180, по вертикали — рубли.',
         'Линии: накопленные затраты и накопленная экономия.',
