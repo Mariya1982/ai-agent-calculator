@@ -37,6 +37,33 @@
     .task input { flex: none; width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; }
     .task span { overflow-wrap: anywhere; }
 
+    .team-fields {
+      margin: 1rem 0 0;
+      padding: .75rem 1rem 1rem;
+      border: 1px solid #c6d9d0;
+      border-radius: 1rem;
+      background: white;
+      min-width: 0;
+    }
+
+    .team-fields legend { padding: 0 .4rem; font-weight: 700; color: #08594c; }
+    .team-fields, .routine-summary dl {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+    }
+
+    .team-fields label { display: grid; align-content: space-between; gap: .35rem; min-width: 0; }
+    .team-fields input { width: 100%; border: 1px solid #aec5bd; }
+    .contributions { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1rem; cursor: pointer; }
+    .contributions input { width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; flex: none; }
+    .routine-summary { margin-top: 1.5rem; border-top: 1px solid #5b8076; padding-top: 1.25rem; }
+    .routine-summary h3, .routine-summary h4 { margin: 0; }
+    .routine-summary article { margin-top: 1rem; }
+    .routine-summary dl { margin: .4rem 0 0; }
+    .routine-summary dt { color: #d3ebe2; }
+    .routine-summary dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+
     .result {
       background: #123b34;
       color: white;
@@ -52,12 +79,12 @@
     .prices dd { margin: .25rem 0 0; font-size: 1.25rem; font-weight: 700; }
     .discount { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: 1.25rem; }
     .discount label { display: grid; gap: .35rem; min-width: 0; }
-    .discount input, button { font: inherit; min-height: 2.75rem; border-radius: .5rem; padding: .5rem .85rem; }
+    .team-fields input, .discount input, button { font: inherit; min-height: 2.75rem; border-radius: .5rem; padding: .5rem .85rem; }
     .discount input { width: 100%; max-width: 18rem; border: 1px solid #aec5bd; }
     button { border: 1px solid transparent; background: #9df4ca; color: #123b34; font-weight: 700; cursor: pointer; }
     :focus-visible { outline: 3px solid #4271c5; outline-offset: 3px; }
     .result :focus-visible { outline-color: #b6d2ff; }
-    #error {
+    .error {
       margin-top: .75rem;
       padding: .65rem .85rem;
       border: 1px solid #c94848;
@@ -67,7 +94,7 @@
       font-weight: 700;
     }
 
-    #discount[aria-invalid="true"] { border-color: #c94848; }
+    input[aria-invalid="true"] { border-color: #c94848; }
     output { display: block; margin-top: 1rem; font-size: 1.25rem; font-weight: 700; }
     [hidden] { display: none; }
 
@@ -76,7 +103,7 @@
     }
 
     @media (max-width: 32rem) {
-      .prices { grid-template-columns: 1fr; }
+      .prices, .team-fields, .routine-summary dl { grid-template-columns: 1fr; }
       .discount { display: grid; }
       .discount input { max-width: none; }
     }
@@ -106,6 +133,60 @@
         </ol>
       </section>
 
+      <section id="team" aria-labelledby="team-heading">
+        <h2 id="team-heading">Команда отдела и затраты на рутину</h2>
+        <fieldset class="team-fields">
+          <legend>Младшие специалисты / операторы (2 категория)</legend>
+          <label>
+            Количество человек
+            <input id="grade-1-count" name="count" type="text" inputmode="numeric" aria-describedby="team-error">
+          </label>
+          <label>
+            Средняя зарплата на руки (руб./мес.)
+            <input id="grade-1-salary" name="salary" type="text" inputmode="decimal" aria-describedby="team-error">
+          </label>
+          <label>
+            Часов рутины в день на 1 человека
+            <input id="grade-1-hours" name="hours" type="text" inputmode="decimal" aria-describedby="team-error">
+          </label>
+        </fieldset>
+        <fieldset class="team-fields">
+          <legend>Специалисты (1 категория)</legend>
+          <label>
+            Количество человек
+            <input id="grade-2-count" name="count" type="text" inputmode="numeric" aria-describedby="team-error">
+          </label>
+          <label>
+            Средняя зарплата на руки (руб./мес.)
+            <input id="grade-2-salary" name="salary" type="text" inputmode="decimal" aria-describedby="team-error">
+          </label>
+          <label>
+            Часов рутины в день на 1 человека
+            <input id="grade-2-hours" name="hours" type="text" inputmode="decimal" aria-describedby="team-error">
+          </label>
+        </fieldset>
+        <fieldset class="team-fields">
+          <legend>Ведущие специалисты</legend>
+          <label>
+            Количество человек
+            <input id="grade-3-count" name="count" type="text" inputmode="numeric" aria-describedby="team-error">
+          </label>
+          <label>
+            Средняя зарплата на руки (руб./мес.)
+            <input id="grade-3-salary" name="salary" type="text" inputmode="decimal" aria-describedby="team-error">
+          </label>
+          <label>
+            Часов рутины в день на 1 человека
+            <input id="grade-3-hours" name="hours" type="text" inputmode="decimal" aria-describedby="team-error">
+          </label>
+        </fieldset>
+        <label class="contributions">
+          <input id="contributions" type="checkbox">
+          Учитывать страховые взносы работодателя (+30% к окладу)
+        </label>
+        <p id="team-error" class="error" role="alert" hidden></p>
+      </section>
+
       <section class="result" aria-labelledby="result-heading">
         <h2 id="result-heading">Оценка стоимости</h2>
         <div aria-live="polite">
@@ -122,8 +203,14 @@
           </label>
           <button type="submit">Рассчитать</button>
         </div>
-        <p id="error" role="alert" hidden></p>
+        <p id="error" class="error" role="alert" hidden></p>
         <output id="total" hidden></output>
+        <div aria-live="polite">
+          <div class="routine-summary" id="routine-summary" hidden>
+            <h3>Затраты отдела на рутину</h3>
+            <div id="routine-breakdown"></div>
+          </div>
+        </div>
       </section>
     </form>
   </main>
@@ -159,6 +246,16 @@
     const discount = document.querySelector('#discount');
     const error = document.querySelector('#error');
     const total = document.querySelector('#total');
+    const team = document.querySelector('#team');
+    const teamRows = [...team.querySelectorAll('fieldset')];
+    const contributions = document.querySelector('#contributions');
+    const teamError = document.querySelector('#team-error');
+    const routineSummary = document.querySelector('#routine-summary');
+    const routineBreakdown = document.querySelector('#routine-breakdown');
+    const monthlyWorkHours = 168;
+    const monthlyWorkDays = 21;
+    const contributionMultiplier = 1.3;
+    const hourFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6 });
     const rubles = new Intl.NumberFormat('ru-RU');
     const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {
       minimumFractionDigits: 2,
@@ -194,9 +291,14 @@
       maintenance.textContent = `${rubles.format(activeTariff.maintenance)} руб./мес.`;
     }
 
-    function parseDiscount(value) {
+    function normalizeNonnegativeDecimal(value) {
       const normalized = value.trim().replace(',', '.') || '0';
-      if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null;
+      return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? normalized : null;
+    }
+
+    function parseDiscount(value) {
+      const normalized = normalizeNonnegativeDecimal(value);
+      if (normalized === null) return null;
 
       const [whole, fraction = ''] = normalized.split('.');
       const scale = 10n ** BigInt(fraction.length);
@@ -211,6 +313,95 @@
       return (numerator + scale / 2n) / scale;
     }
 
+    function clearRoutineSummary() {
+      routineSummary.hidden = true;
+      teamError.hidden = true;
+      teamError.textContent = '';
+      team.querySelector('[aria-invalid="true"]')?.removeAttribute('aria-invalid');
+    }
+
+    function readTeamValue(input) {
+      const normalized = normalizeNonnegativeDecimal(input.value);
+      if (normalized === null) return null;
+
+      const value = Number(normalized);
+      if (!Number.isFinite(value)) return null;
+      if (input.name === 'count') {
+        const fraction = normalized.split('.')[1] ?? '';
+        if (!Number.isSafeInteger(value) || /[1-9]/.test(fraction)) return null;
+      }
+      return value;
+    }
+
+    function calculateRoutineCosts() {
+      const multiplier = contributions.checked ? contributionMultiplier : 1;
+      const breakdown = [];
+      let totalHours = 0;
+      let totalDailyCost = 0;
+
+      for (const row of teamRows) {
+        const grade = row.querySelector('legend').textContent;
+        const values = {};
+        for (const input of row.querySelectorAll('input')) {
+          const value = readTeamValue(input);
+          if (value === null) {
+            const field = input.parentElement.textContent.trim();
+            const expected = input.name === 'count' ? 'целое число от 0' : 'число от 0';
+            teamError.textContent = `${grade} · ${field}. Введите ${expected}.`;
+            teamError.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+            input.focus();
+            return false;
+          }
+          values[input.name] = value;
+        }
+
+        const hours = values.count * values.hours;
+        const hourlyCost = values.salary * multiplier / monthlyWorkHours;
+        const dailyCost = hours * hourlyCost;
+        breakdown.push({ grade, hours, dailyCost });
+        totalHours += hours;
+        totalDailyCost += dailyCost;
+      }
+
+      if (!Number.isFinite(totalHours) || !Number.isFinite(totalDailyCost * monthlyWorkDays)) {
+        teamError.textContent = 'Сумма затрат слишком велика для расчёта. Проверьте числа в полях команды.';
+        teamError.hidden = false;
+        return false;
+      }
+
+      breakdown.push({ grade: 'Итого по отделу', hours: totalHours, dailyCost: totalDailyCost });
+      routineBreakdown.replaceChildren(...breakdown.map(renderRoutineRow));
+      routineSummary.hidden = false;
+      return true;
+    }
+
+    function renderRoutineRow({ grade, hours, dailyCost }) {
+      const row = document.createElement('article');
+      const heading = document.createElement('h4');
+      const details = document.createElement('dl');
+      heading.textContent = grade;
+      const metrics = [
+        ['Часов в день', hourFormat.format(hours)],
+        ['Затраты за день', `${rublesWithKopecks.format(dailyCost)} руб.`],
+        ['Затраты за месяц', `${rublesWithKopecks.format(dailyCost * monthlyWorkDays)} руб.`]
+      ];
+
+      for (const [label, value] of metrics) {
+        const metric = document.createElement('div');
+        const term = document.createElement('dt');
+        const description = document.createElement('dd');
+        term.textContent = label;
+        description.textContent = value;
+        metric.append(term, description);
+        details.append(metric);
+      }
+
+      row.append(heading, details);
+      return row;
+    }
+
+    team.addEventListener('input', clearRoutineSummary);
     tasks.addEventListener('change', updateEstimate);
     discount.addEventListener('input', clearCalculation);
     discount.addEventListener('focus', () => discount.select());
@@ -219,18 +410,18 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       clearCalculation();
+      clearRoutineSummary();
+      const routineValid = calculateRoutineCosts();
       const parsedDiscount = parseDiscount(discount.value);
       if (parsedDiscount === null) {
         error.textContent = 'Введите скидку числом от 0 до 100.';
         error.hidden = false;
         discount.setAttribute('aria-invalid', 'true');
-        discount.focus();
+        if (routineValid) discount.focus();
         return;
       }
 
       if (!activeTariff) {
-        error.textContent = 'Отметьте хотя бы одну задачу.';
-        error.hidden = false;
         return;
       }
 
