@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор стоимости ИИ-агента</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #152c29;
+      background: #f0f5f2;
+      line-height: 1.5;
+      accent-color: #086657;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 3rem 0; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; max-width: 20ch; }
+    h2 { font-size: 1.35rem; }
+    header p { margin-top: 1rem; color: #435c55; }
+    section { margin-top: 2rem; }
+
+    .groups {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: .5rem 1rem 1rem;
+      background: white;
+      border: 1px solid #c6d9d0;
+      border-radius: 1rem;
+    }
+
+    legend { padding: 0 .4rem; font-weight: 700; color: #08594c; }
+    .task { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem 0; cursor: pointer; }
+    .task + .task { border-top: 1px solid #e1ebe6; }
+    .task input { flex: none; width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; }
+    .task span { overflow-wrap: anywhere; }
+
+    .result {
+      background: #123b34;
+      color: white;
+      border-radius: 1rem;
+      padding: clamp(1rem, 4vw, 2rem);
+    }
+
+    #reason { margin-top: .5rem; color: #d3ebe2; }
+
+    .prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .prices div { padding: 1rem; border: 1px solid #5b8076; border-radius: .75rem; }
+    .prices dt { color: #d3ebe2; }
+    .prices dd { margin: .25rem 0 0; font-size: 1.25rem; font-weight: 700; }
+    .discount { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: 1.25rem; }
+    .discount label { display: grid; gap: .35rem; min-width: 0; }
+    .discount input, button { font: inherit; min-height: 2.75rem; border-radius: .5rem; padding: .5rem .85rem; }
+    .discount input { width: 100%; max-width: 18rem; border: 1px solid #aec5bd; }
+    button { border: 1px solid transparent; background: #9df4ca; color: #123b34; font-weight: 700; cursor: pointer; }
+    button:disabled { background: #d0e0da; color: #435c55; cursor: default; }
+    :focus-visible { outline: 3px solid #4271c5; outline-offset: 3px; }
+    .result :focus-visible { outline-color: #b6d2ff; }
+    #error { margin-top: .75rem; color: #ffd2be; }
+    output { display: block; margin-top: 1rem; font-size: 1.25rem; font-weight: 700; }
+    [hidden] { display: none; }
+
+    @media (max-width: 54rem) {
+      .groups { grid-template-columns: 1fr; }
+      main { padding: 2rem 0; }
+    }
+
+    @media (max-width: 32rem) {
+      .prices { grid-template-columns: 1fr; }
+      .discount { display: grid; }
+      .discount input { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Калькулятор стоимости ИИ-агента</h1>
+      <p>Отметьте задачи, которые хотите поручить ИИ-агенту.</p>
+    </header>
+
+    <form id="calculator" autocomplete="off">
+      <section aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading">Рутинные задачи</h2>
+        <div class="groups" id="tasks">
+          <fieldset>
+            <legend>Уровень 1 · Базовый</legend>
+            <label class="task"><input type="checkbox" value="1"><span>Первичная консультация клиентов по базе знаний</span></label>
+            <label class="task"><input type="checkbox" value="1"><span>Разбор входящих писем/заявок и перенос в Excel</span></label>
+            <label class="task"><input type="checkbox" value="1"><span>Распознавание сканов и документов (доверенности, УПД, счета)</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Уровень 2 · Интеграционный</legend>
+            <label class="task"><input type="checkbox" value="2"><span>Квалификация лидов и запись на встречу</span></label>
+            <label class="task"><input type="checkbox" value="2"><span>Автоматическое создание заказов и карточек в 1С или CRM</span></label>
+            <label class="task"><input type="checkbox" value="2"><span>Сверка план-факта и сборка сводных отчётов</span></label>
+            <label class="task"><input type="checkbox" value="2"><span>Контроль дебиторской задолженности и напоминания об оплате</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Уровень 3 · Автономный</legend>
+            <label class="task"><input type="checkbox" value="3"><span>Проактивные уведомления клиентов о готовности заказа/доставке</span></label>
+            <label class="task"><input type="checkbox" value="3"><span>Согласование времени отгрузки, запрос доверенностей и данных водителя</span></label>
+            <label class="task"><input type="checkbox" value="3"><span>Сбор обратной связи и разрешение типовых претензий по регламенту</span></label>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="result" aria-labelledby="result-heading">
+        <h2 id="result-heading">Оценка стоимости</h2>
+        <div aria-live="polite">
+          <p id="reason">Отметьте хотя бы одну задачу.</p>
+          <dl class="prices" id="prices" hidden>
+            <div><dt>Базовая стоимость внедрения</dt><dd id="implementation"></dd></div>
+            <div><dt>Ежемесячное обслуживание</dt><dd id="maintenance"></dd></div>
+          </dl>
+        </div>
+        <div class="discount">
+          <label for="discount">
+            Скидка на внедрение (%)
+            <input id="discount" type="text" inputmode="decimal" aria-describedby="error">
+          </label>
+          <button type="submit" disabled>Рассчитать</button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <output id="total" hidden></output>
+      </section>
+    </form>
+  </main>
+
+  <script>
+    const tariffs = {
+      1: { name: 'Базовый', implementation: 30000, maintenance: 5000 },
+      2: { name: 'Интеграционный', implementation: 60000, maintenance: 10000 },
+      3: { name: 'Автономный', implementation: 100000, maintenance: 15000 }
+    };
+
+    const form = document.querySelector('#calculator');
+    const tasks = document.querySelector('#tasks');
+    const reason = document.querySelector('#reason');
+    const prices = document.querySelector('#prices');
+    const implementation = document.querySelector('#implementation');
+    const maintenance = document.querySelector('#maintenance');
+    const discount = document.querySelector('#discount');
+    const calculate = form.querySelector('button');
+    const error = document.querySelector('#error');
+    const total = document.querySelector('#total');
+    const rubles = new Intl.NumberFormat('ru-RU');
+    const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    let activeTariff;
+
+    function clearCalculation() {
+      total.hidden = true;
+      total.textContent = '';
+      error.hidden = true;
+      error.textContent = '';
+      discount.removeAttribute('aria-invalid');
+    }
+
+    function updateEstimate() {
+      const highestTask = tasks.querySelector('[value="3"]:checked')
+        || tasks.querySelector('[value="2"]:checked')
+        || tasks.querySelector('[value="1"]:checked');
+
+      activeTariff = highestTask ? tariffs[highestTask.value] : undefined;
+      calculate.disabled = !activeTariff;
+      prices.hidden = !activeTariff;
+      clearCalculation();
+
+      if (!activeTariff) {
+        reason.textContent = 'Отметьте хотя бы одну задачу.';
+        return;
+      }
+
+      const taskName = highestTask.parentElement.querySelector('span').textContent;
+      reason.textContent = `Уровень ${highestTask.value} · ${activeTariff.name}. Самая сложная из выбранных задач — «${taskName}».`;
+      implementation.textContent = `${rubles.format(activeTariff.implementation)} руб.`;
+      maintenance.textContent = `${rubles.format(activeTariff.maintenance)} руб./мес.`;
+    }
+
+    function discountedKopecks(basePrice, value) {
+      const normalized = value.trim().replace(',', '.') || '0';
+      if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized)) return null;
+
+      const [whole, fraction = ''] = normalized.split('.');
+      const scale = 10n ** BigInt(fraction.length);
+      const percent = BigInt(whole + fraction);
+      const fullPercent = 100n * scale;
+      if (percent > fullPercent) return null;
+
+      // Keep the discount exact until rounding to the nearest kopeck.
+      const numerator = BigInt(basePrice) * (fullPercent - percent);
+      return (numerator + scale / 2n) / scale;
+    }
+
+    tasks.addEventListener('change', updateEstimate);
+    discount.addEventListener('input', clearCalculation);
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      clearCalculation();
+      if (!activeTariff) return;
+
+      const kopecks = discountedKopecks(activeTariff.implementation, discount.value);
+      if (kopecks === null) {
+        error.textContent = 'Введите скидку числом от 0 до 100.';
+        error.hidden = false;
+        discount.setAttribute('aria-invalid', 'true');
+        discount.focus();
+        return;
+      }
+
+      total.textContent = `Итого за внедрение: ${rublesWithKopecks.format(Number(kopecks) / 100)} руб.`;
+      total.hidden = false;
+    });
+
+    updateEstimate();
+  </script>
+</body>
+</html>
