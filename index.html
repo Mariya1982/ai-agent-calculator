@@ -57,7 +57,10 @@
     .team-fields input { width: 100%; border: 1px solid #aec5bd; }
     .contributions { display: flex; align-items: flex-start; gap: .65rem; margin-top: 1rem; cursor: pointer; }
     .contributions input { width: 1.2rem; height: 1.2rem; margin: .15rem 0 0; flex: none; }
-    .routine-summary { margin-top: 1.5rem; border-top: 1px solid #5b8076; padding-top: 1.25rem; }
+    .routine-summary { margin-top: 1.5rem; }
+    .routine-summary details { margin-top: 1rem; border-top: 1px solid #5b8076; padding-top: .75rem; }
+    .routine-summary summary { cursor: pointer; font-weight: 700; }
+    .final-totals { margin: 1rem 0 0; overflow-wrap: anywhere; }
     .routine-summary h3, .routine-summary h4 { margin: 0; }
     .routine-summary article { margin-top: 1rem; }
     .routine-summary dl { margin: .4rem 0 0; }
@@ -95,7 +98,6 @@
     }
 
     input[aria-invalid="true"] { border-color: #c94848; }
-    output { display: block; margin-top: 1rem; font-size: 1.25rem; font-weight: 700; }
     [hidden] { display: none; }
 
     @media (max-width: 54rem) {
@@ -118,7 +120,7 @@
 
     <form id="calculator" autocomplete="off">
       <section aria-labelledby="tasks-heading">
-        <h2 id="tasks-heading">Рутинные задачи</h2>
+        <h2 id="tasks-heading">Рутинные задачи отдела</h2>
         <ol class="task-list" id="tasks">
           <li><label class="task"><input type="checkbox" value="1"><span>Первичная консультация клиентов по базе знаний</span></label></li>
           <li><label class="task"><input type="checkbox" value="1"><span>Разбор входящих писем/заявок и перенос в Excel</span></label></li>
@@ -133,8 +135,19 @@
         </ol>
       </section>
 
+      <section class="result" aria-labelledby="result-heading">
+        <h2 id="result-heading">Оценка стоимости ИИ-агента</h2>
+        <div aria-live="polite">
+          <p id="reason">Отметьте хотя бы одну задачу.</p>
+          <dl class="prices" id="prices" hidden>
+            <div><dt>Базовая стоимость внедрения</dt><dd id="implementation"></dd></div>
+            <div><dt>Ежемесячное обслуживание</dt><dd id="maintenance"></dd></div>
+          </dl>
+        </div>
+      </section>
+
       <section id="team" aria-labelledby="team-heading">
-        <h2 id="team-heading">Команда отдела и затраты на рутину</h2>
+        <h2 id="team-heading">Команда отдела</h2>
         <fieldset class="team-fields">
           <legend>Младшие специалисты / операторы (2 категория)</legend>
           <label>
@@ -185,17 +198,20 @@
           Учитывать страховые взносы работодателя (+30% к окладу)
         </label>
         <p id="team-error" class="error" role="alert" hidden></p>
+        <div aria-live="polite">
+          <div class="result routine-summary" id="routine-summary" hidden>
+            <h3>Затраты отдела на рутину</h3>
+            <div id="routine-total"></div>
+            <details>
+              <summary>Показать точный расчёт по сотрудникам</summary>
+              <div id="routine-breakdown"></div>
+            </details>
+          </div>
+        </div>
       </section>
 
-      <section class="result" aria-labelledby="result-heading">
-        <h2 id="result-heading">Оценка стоимости</h2>
-        <div aria-live="polite">
-          <p id="reason">Отметьте хотя бы одну задачу.</p>
-          <dl class="prices" id="prices" hidden>
-            <div><dt>Базовая стоимость внедрения</dt><dd id="implementation"></dd></div>
-            <div><dt>Ежемесячное обслуживание</dt><dd id="maintenance"></dd></div>
-          </dl>
-        </div>
+      <section class="result" aria-labelledby="final-heading">
+        <h2 id="final-heading">Итоги</h2>
         <div class="discount">
           <label for="discount">
             Скидка на внедрение (%)
@@ -204,12 +220,11 @@
           <button type="submit">Рассчитать</button>
         </div>
         <p id="error" class="error" role="alert" hidden></p>
-        <output id="total" hidden></output>
         <div aria-live="polite">
-          <div class="routine-summary" id="routine-summary" hidden>
-            <h3>Затраты отдела на рутину</h3>
-            <div id="routine-breakdown"></div>
-          </div>
+          <dl class="prices final-totals" id="final-totals" hidden>
+            <div><dt>Итоговая стоимость внедрения (со скидкой)</dt><dd id="total">—</dd></div>
+            <div><dt>Итоговые затраты отдела на рутину в месяц</dt><dd id="monthly-total">—</dd></div>
+          </dl>
         </div>
       </section>
     </form>
@@ -246,11 +261,15 @@
     const discount = document.querySelector('#discount');
     const error = document.querySelector('#error');
     const total = document.querySelector('#total');
+    const finalTotals = document.querySelector('#final-totals');
+    const monthlyTotal = document.querySelector('#monthly-total');
     const team = document.querySelector('#team');
     const teamRows = [...team.querySelectorAll('fieldset')];
+    const teamInputs = [...team.querySelectorAll('input[type="text"]')];
     const contributions = document.querySelector('#contributions');
     const teamError = document.querySelector('#team-error');
     const routineSummary = document.querySelector('#routine-summary');
+    const routineTotal = document.querySelector('#routine-total');
     const routineBreakdown = document.querySelector('#routine-breakdown');
     const monthlyWorkHours = 168;
     const monthlyWorkDays = 21;
@@ -265,8 +284,7 @@
     let activeTariff;
 
     function clearCalculation() {
-      total.hidden = true;
-      total.textContent = '';
+      total.textContent = '—';
       error.hidden = true;
       error.textContent = '';
       discount.removeAttribute('aria-invalid');
@@ -292,7 +310,7 @@
     }
 
     function normalizeNonnegativeDecimal(value) {
-      const normalized = value.trim().replace(',', '.') || '0';
+      const normalized = value.trim().replace(/(?<=\d)[ \u00a0\u202f]+(?=\d)/g, '').replace(',', '.') || '0';
       return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? normalized : null;
     }
 
@@ -315,6 +333,7 @@
 
     function clearRoutineSummary() {
       routineSummary.hidden = true;
+      monthlyTotal.textContent = '—';
       teamError.hidden = true;
       teamError.textContent = '';
       team.querySelector('[aria-invalid="true"]')?.removeAttribute('aria-invalid');
@@ -370,21 +389,31 @@
         return false;
       }
 
-      breakdown.push({ grade: 'Итого по отделу', hours: totalHours, dailyCost: totalDailyCost });
-      routineBreakdown.replaceChildren(...breakdown.map(renderRoutineRow));
+      const monthlyCost = formatRoutineCost(totalDailyCost * monthlyWorkDays);
+      routineTotal.replaceChildren(renderRoutineRow({
+        grade: 'Итого по отделу',
+        hours: totalHours,
+        dailyCost: totalDailyCost
+      }, monthlyCost));
+      routineBreakdown.replaceChildren(...breakdown.map(entry => renderRoutineRow(entry)));
+      monthlyTotal.textContent = monthlyCost;
       routineSummary.hidden = false;
       return true;
     }
 
-    function renderRoutineRow({ grade, hours, dailyCost }) {
+    function formatRoutineCost(amount) {
+      return `${rublesWithKopecks.format(amount)} руб.`;
+    }
+
+    function renderRoutineRow({ grade, hours, dailyCost }, monthlyCost = formatRoutineCost(dailyCost * monthlyWorkDays)) {
       const row = document.createElement('article');
       const heading = document.createElement('h4');
       const details = document.createElement('dl');
       heading.textContent = grade;
       const metrics = [
         ['Часов в день', hourFormat.format(hours)],
-        ['Затраты за день', `${rublesWithKopecks.format(dailyCost)} руб.`],
-        ['Затраты за месяц', `${rublesWithKopecks.format(dailyCost * monthlyWorkDays)} руб.`]
+        ['Затраты за день', formatRoutineCost(dailyCost)],
+        ['Затраты за месяц', monthlyCost]
       ];
 
       for (const [label, value] of metrics) {
@@ -401,17 +430,73 @@
       return row;
     }
 
+    function formatNumericInput(input) {
+      const original = input.value;
+      const spaces = /[ \u00a0\u202f]/g;
+      const compact = original.replace(spaces, '');
+      const parts = /^(\d+)([,.]\d*)?$/.exec(compact);
+      if (!parts) return;
+
+      const [, integer, fraction = ''] = parts;
+      const formatted = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + fraction;
+      if (formatted === original) return;
+
+      // Preserve the number of characters before the caret, excluding separators.
+      const offset = original.slice(0, input.selectionStart).replace(spaces, '').length;
+      let caret = 0;
+      let seen = 0;
+      while (caret < formatted.length && seen < offset) {
+        if (formatted[caret] !== ' ') seen++;
+        caret++;
+      }
+
+      input.value = formatted;
+      input.setSelectionRange(caret, caret);
+    }
+
+    function skipSeparatorOnDelete(event) {
+      const input = event.currentTarget;
+      const caret = input.selectionStart;
+      if (caret !== input.selectionEnd) return;
+
+      // Let the browser delete the digit beyond the separator.
+      if (event.inputType === 'deleteContentBackward' && input.value[caret - 1] === ' ') {
+        input.setSelectionRange(caret - 1, caret - 1);
+      }
+      if (event.inputType === 'deleteContentForward' && input.value[caret] === ' ') {
+        input.setSelectionRange(caret + 1, caret + 1);
+      }
+    }
+
+    for (const input of [...teamInputs, discount]) {
+      input.addEventListener('focus', () => input.select());
+      input.addEventListener('click', () => input.select());
+      input.addEventListener('beforeinput', skipSeparatorOnDelete);
+      input.addEventListener('input', event => {
+        if (!event.isComposing) formatNumericInput(input);
+      });
+      input.addEventListener('compositionend', () => formatNumericInput(input));
+    }
+
+    teamInputs.forEach((input, index) => {
+      const next = teamInputs[index + 1] ?? discount;
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        next.focus();
+      });
+    });
+
     team.addEventListener('input', clearRoutineSummary);
     tasks.addEventListener('change', updateEstimate);
     discount.addEventListener('input', clearCalculation);
-    discount.addEventListener('focus', () => discount.select());
-    discount.addEventListener('click', () => discount.select());
 
     form.addEventListener('submit', event => {
       event.preventDefault();
       clearCalculation();
       clearRoutineSummary();
       const routineValid = calculateRoutineCosts();
+      finalTotals.hidden = false;
       const parsedDiscount = parseDiscount(discount.value);
       if (parsedDiscount === null) {
         error.textContent = 'Введите скидку числом от 0 до 100.';
@@ -422,12 +507,12 @@
       }
 
       if (!activeTariff) {
+        total.textContent = 'Отметьте хотя бы одну задачу.';
         return;
       }
 
       const kopecks = discountedKopecks(activeTariff.implementation, parsedDiscount);
-      total.textContent = `Итого за внедрение: ${rublesWithKopecks.format(Number(kopecks) / 100)} руб.`;
-      total.hidden = false;
+      total.textContent = `${rublesWithKopecks.format(Number(kopecks) / 100)} руб.`;
     });
 
     updateEstimate();
