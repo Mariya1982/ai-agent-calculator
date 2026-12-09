@@ -475,6 +475,9 @@
     const monthlyWorkHours = 168;
     const monthlyWorkDays = 21;
     const contributionMultiplier = 1.3;
+    const wordChartSourceWidth = 640;
+    const wordChartSourceHeight = 260;
+    const wordChartDisplayWidth = 560;
     const calendarDaysPerMonth = 30;
     const projectionMonths = 6;
     const projectionDays = projectionMonths * monthlyWorkDays;
@@ -769,9 +772,8 @@
       return element;
     }
 
-    function renderPaybackChart(result, svg = chart, caption = chartCaption, displayWidth = svg.clientWidth) {
+    function renderPaybackChart(result, svg = chart, caption = chartCaption, displayWidth = svg.clientWidth, height = 265) {
       const width = Math.max(240, Math.min(780, Math.floor(displayWidth)));
-      const height = 265;
       const upper = Math.max(result.totalCost, result.savings);
       const left = Math.min(Math.floor(width * .43), Math.max(56, rubles.format(upper).length * 7 + 12));
       const right = width - 18;
@@ -829,7 +831,7 @@
     function proposalSections(result) {
       const { tariff, routine, implementationCost, discountLabel, level, netBenefit, roi } = result;
       const selectedTasks = [...tasks.querySelectorAll('input:checked')].map(input => input.labels[0].textContent.trim());
-      const explanation = level === '2' ? tariff.explanation.replace(/^С/, 'с') : tariff.explanation;
+      const explanation = tariff.explanation.charAt(0).toLocaleLowerCase('ru-RU') + tariff.explanation.slice(1);
       const staffLines = routine.breakdown.filter(entry => entry.count > 0).map(({ grade, count, hours, dailyCost }) =>
         `${grade}: ${rubles.format(count)} чел., ${hourFormat.format(hours)} ч/день, ${formatRoutineCost(dailyCost)} в день, ${formatRoutineCost(dailyCost * monthlyWorkDays)} в месяц.`
       );
@@ -968,7 +970,9 @@
 
     async function proposalChartPng() {
       const svg = proposalChart.cloneNode(false);
-      renderPaybackChart(projection, svg, document.createElement('figcaption'), 680);
+      renderPaybackChart(
+        projection, svg, document.createElement('figcaption'), wordChartSourceWidth, wordChartSourceHeight
+      );
       const styles = [
         ['text', ['font-family', 'font-size', 'fill']],
         ['.chart-grid', ['stroke']],
@@ -986,7 +990,7 @@
         }
       }
 
-      svg.setAttribute('width', '680');
+      svg.setAttribute('width', wordChartSourceWidth);
       const source = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
       const url = URL.createObjectURL(source);
       try {
@@ -1014,7 +1018,8 @@
       const chartImage = document.createElement('img');
       chartImage.src = png;
       chartImage.alt = svg.querySelector('desc').textContent;
-      chartImage.width = 620;
+      chartImage.width = wordChartDisplayWidth;
+      chartImage.height = Math.round(wordChartDisplayWidth * wordChartSourceHeight / wordChartSourceWidth);
       chartImage.setAttribute('style', 'display:block; margin: 12px 0;');
       svg.replaceWith(chartImage);
 
