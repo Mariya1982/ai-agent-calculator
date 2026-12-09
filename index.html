@@ -116,7 +116,7 @@
     .chart-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .5rem; }
     .chart-legend span::before { content: ''; display: inline-block; vertical-align: middle; width: 1.3rem; margin-right: .4rem; border-top: 3px solid #08705d; }
     .chart-legend span:first-child::before { border-top: 3px dashed #a44c24; }
-    .chart-card figcaption { font-weight: 700; }
+    .chart-card figcaption { margin-top: .75rem; text-align: left; font-weight: 700; }
     .proposal-card { overflow-wrap: anywhere; }
     .proposal-header { padding-bottom: 1rem; border-bottom: 2px solid #218064; }
     .proposal-header h3 {
@@ -147,6 +147,9 @@
       border: 1px solid #d5e4dd;
       border-left: .25rem solid #218064;
       border-radius: .5rem;
+    }
+    :where(#proposal-text > .proposal-section + .proposal-section, #proposal-text + .proposal-section).proposal-section {
+      margin-top: 18px;
     }
     .proposal-doc h4 { margin: 0 0 .3em; }
     .proposal-doc p + p { margin-top: .2em; }
@@ -826,6 +829,7 @@
     function proposalSections(result) {
       const { tariff, routine, implementationCost, discountLabel, level, netBenefit, roi } = result;
       const selectedTasks = [...tasks.querySelectorAll('input:checked')].map(input => input.labels[0].textContent.trim());
+      const explanation = level === '2' ? tariff.explanation.replace(/^С/, 'с') : tariff.explanation;
       const staffLines = routine.breakdown.filter(entry => entry.count > 0).map(({ grade, count, hours, dailyCost }) =>
         `${grade}: ${rubles.format(count)} чел., ${hourFormat.format(hours)} ч/день, ${formatRoutineCost(dailyCost)} в день, ${formatRoutineCost(dailyCost * monthlyWorkDays)} в месяц.`
       );
@@ -834,7 +838,7 @@
         { title: 'Цель и выбранные задачи', intro: 'Предлагается автоматизировать следующие рутинные процессы отдела:', items: selectedTasks },
         { title: 'Рекомендуемое решение', lines: [
           `Уровень агента: ${level} · ${tariff.name}.`,
-          `Техническое обоснование: ${tariff.explanation}.`,
+          `Техническое обоснование: ${explanation}.`,
           `Срок разработки: ${tariff.developmentDays} рабочих дней.`
         ] },
         { title: 'Текущие затраты отдела на рутину', lines: [
@@ -998,20 +1002,20 @@
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const png = canvas.toDataURL('image/png');
         if (!png.startsWith('data:image/png;base64,')) throw new Error('Chart image unavailable');
-        return png.split(',')[1];
+        return png;
       } finally {
         URL.revokeObjectURL(url);
       }
     }
 
-    function wordProposalHtml(imageLocation) {
+    function wordProposalHtml(png) {
       const doc = proposalDocument.cloneNode(true);
       const svg = doc.querySelector('svg');
       const chartImage = document.createElement('img');
-      chartImage.src = imageLocation;
+      chartImage.src = png;
       chartImage.alt = svg.querySelector('desc').textContent;
-      chartImage.width = 600;
-      chartImage.height = 234;
+      chartImage.width = 620;
+      chartImage.setAttribute('style', 'display:block; margin: 12px 0;');
       svg.replaceWith(chartImage);
 
       // Word imports tables and inline styles more reliably than CSS Grid and Flexbox.
@@ -1028,13 +1032,21 @@
         }
         metrics.replaceWith(table);
       }
-      for (const section of doc.querySelectorAll('.proposal-section')) {
+      const sections = [...doc.querySelectorAll('.proposal-section')];
+      for (const [index, section] of sections.entries()) {
         const table = document.createElement('table');
         table.setAttribute('width', '100%');
         table.className = 'word-section';
         const cell = table.insertRow().insertCell();
         cell.append(...section.childNodes);
         section.replaceWith(table);
+        if (index < sections.length - 1) {
+          const gap = document.createElement('p');
+          gap.className = 'word-section-gap';
+          gap.setAttribute('style', 'margin:0; line-height:18px; mso-line-height-rule:exactly;');
+          gap.textContent = '\u00a0';
+          table.after(gap);
+        }
       }
       const title = proposalHeading.textContent;
       return `<!doctype html>
@@ -1046,40 +1058,14 @@
 body { font: 11pt Arial, sans-serif; color: #172f29; }
 h3 { font-size: 17pt; margin: 6pt 0 12pt; } h4 { font-size: 12pt; margin: 0 0 5pt; page-break-after: avoid; }
 p { margin: 0 0 4pt; } ol { margin: 4pt 0 4pt 20pt; }
-table { border-collapse: collapse; } .word-section { margin: 0 0 9pt; }
+table { border-collapse: collapse; } .word-section { margin: 0; }
 .word-section > tbody > tr > td { border: 1pt solid #d5e4dd; border-left: 3pt solid #218064; padding: 8pt; vertical-align: top; }
 .word-metrics td { border: 1pt solid #cee2d8; background: #f0f7f3; padding: 6pt; vertical-align: top; }
 .proposal-badge { color: #155543; font-weight: bold; } .proposal-staff-total { font-weight: bold; }
 .assumption-note { font-size: 9pt; color: #586661; font-weight: normal; }
-.chart-card { margin: 0; } .chart-legend { margin: 0 0 4pt; } figcaption { font-weight: bold; }
+.chart-card { margin: 0; } .chart-legend { margin: 0 0 4pt; } figcaption { margin-top: 12px; text-align: left; font-weight: bold; }
 </style></head>
 <body><div class="Section1">${doc.innerHTML}</div></body></html>`;
-    }
-
-    function wordArchive(html, png, imageLocation) {
-      // Word's single-file HTML format resolves the image through its MIME Content-Location.
-      const boundary = '----=_KP_II_agent';
-      const encodedHtml = btoa(Array.from(new TextEncoder().encode(html), byte => String.fromCharCode(byte)).join(''));
-      const wrap = base64 => base64.match(/.{1,76}/g).join('\r\n');
-      return new Blob([[
-        'MIME-Version: 1.0',
-        `Content-Type: multipart/related; type="text/html"; boundary="${boundary}"`,
-        '',
-        `--${boundary}`,
-        'Content-Type: text/html; charset="utf-8"',
-        'Content-Transfer-Encoding: base64',
-        'Content-Location: file:///KP_II_agent.html',
-        '',
-        wrap(encodedHtml),
-        `--${boundary}`,
-        'Content-Type: image/png',
-        'Content-Transfer-Encoding: base64',
-        `Content-Location: ${imageLocation}`,
-        '',
-        wrap(png),
-        `--${boundary}--`,
-        ''
-      ].join('\r\n')], { type: 'application/msword' });
     }
 
     async function downloadWordProposal() {
@@ -1089,8 +1075,7 @@ table { border-collapse: collapse; } .word-section { margin: 0 0 9pt; }
       try {
         const png = await proposalChartPng();
         if (projection !== current) return;
-        const imageLocation = 'file:///KP_II_agent_chart.png';
-        const file = wordArchive(wordProposalHtml(imageLocation), png, imageLocation);
+        const file = new Blob(['\uFEFF', wordProposalHtml(png)], { type: 'application/msword;charset=utf-8' });
         const url = URL.createObjectURL(file);
         const link = document.createElement('a');
         link.href = url;
