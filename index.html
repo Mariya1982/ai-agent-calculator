@@ -20,7 +20,18 @@
     h1, h2, p { margin: 0; }
     h1 { font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.1; max-width: 20ch; }
     h2 { font-size: 1.35rem; }
-    header p { margin-top: 1rem; color: #435c55; }
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: .25rem .75rem;
+    }
+
+    .section-heading p { color: #53615c; font-size: .9rem; }
+
+    @media (max-width: 36rem) {
+      .section-heading { align-items: flex-start; flex-direction: column; }
+    }
     section { margin-top: 2rem; }
 
     .task-list {
@@ -115,12 +126,14 @@
   <main>
     <header>
       <h1>Калькулятор стоимости ИИ-агента</h1>
-      <p>Отметьте задачи, которые хотите поручить ИИ-агенту.</p>
     </header>
 
     <form id="calculator" autocomplete="off">
       <section aria-labelledby="tasks-heading">
-        <h2 id="tasks-heading">Рутинные задачи отдела</h2>
+        <div class="section-heading">
+          <h2 id="tasks-heading">Рутинные задачи отдела</h2>
+          <p>отметьте задачи, которые хотите поручить ИИ-агенту</p>
+        </div>
         <ol class="task-list" id="tasks">
           <li><label class="task"><input type="checkbox" value="1"><span>Первичная консультация клиентов по базе знаний</span></label></li>
           <li><label class="task"><input type="checkbox" value="1"><span>Разбор входящих писем/заявок и перенос в Excel</span></label></li>
@@ -147,7 +160,10 @@
       </section>
 
       <section id="team" aria-labelledby="team-heading">
-        <h2 id="team-heading">Команда отдела</h2>
+        <div class="section-heading">
+          <h2 id="team-heading">Команда отдела</h2>
+          <p>укажите сотрудников, которые сейчас выполняют эту рутину</p>
+        </div>
         <fieldset class="team-fields">
           <legend>Младшие специалисты / операторы (2 категория)</legend>
           <label>
