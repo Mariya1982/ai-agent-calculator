@@ -96,6 +96,8 @@
       background: #f3f5f4;
     }
     .projection-highlight.is-positive { background: #d3efde; border-color: #91c6a9; }
+    .assumption-note { margin-top: .75rem; color: #586661; font-size: .85rem; font-weight: 400; }
+    .proposal-section .assumption-note { margin-top: .65rem; }
     .projection-highlight dd { font-size: clamp(1.4rem, 3vw, 2rem); }
     .chart-card, .proposal-card {
       margin: 0;
@@ -160,6 +162,7 @@
     .proposal-metrics > div { background: #f0f7f3; border: 1px solid #cee2d8; border-radius: .4rem; padding: .5rem .65rem; }
     .proposal-metrics dt { color: #435c55; font-size: .9em; }
     .proposal-metrics dd { margin: .15em 0 0; font-weight: 700; color: #153f35; }
+    .reset-button { background: transparent; color: #eff8f3; border-color: #9dc0b2; }
     .proposal-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
     .proposal-card [role="status"]:not(:empty) { margin-top: .5rem; }
     .projection-hint { margin-top: .75rem; color: #435c55; }
@@ -218,7 +221,7 @@
     @media print {
       body { background: white; color: black; font-size: 10pt; line-height: 1.35; }
       main, main > #projection { display: block; width: auto; margin: 0; padding: 0; }
-      main > :not(#projection), #projection > :not(#proposal), .proposal-actions, #copy-status { display: none; }
+      main > :not(#projection), #projection > :not(#proposal), .proposal-actions, #export-status { display: none; }
       #projection[hidden], #proposal[hidden] { display: none; }
       #proposal, .proposal-doc .chart-card { padding: 0; border: 0; background: transparent; }
       .proposal-doc h3 { font-size: 15pt; }
@@ -252,16 +255,16 @@
           <p>отметьте задачи, которые хотите поручить ИИ-агенту</p>
         </div>
         <ol class="task-list" id="tasks">
-          <li><label class="task"><input type="checkbox" value="1"><span>Первичная консультация клиентов по базе знаний</span></label></li>
-          <li><label class="task"><input type="checkbox" value="1"><span>Разбор входящих писем/заявок и перенос в Excel</span></label></li>
-          <li><label class="task"><input type="checkbox" value="1"><span>Распознавание сканов и документов (доверенности, УПД, счета)</span></label></li>
-          <li><label class="task"><input type="checkbox" value="2"><span>Квалификация лидов и запись на встречу</span></label></li>
-          <li><label class="task"><input type="checkbox" value="2"><span>Автоматическое создание заказов и карточек в 1С или CRM</span></label></li>
-          <li><label class="task"><input type="checkbox" value="2"><span>Сверка план-факта и сборка сводных отчётов</span></label></li>
-          <li><label class="task"><input type="checkbox" value="2"><span>Контроль дебиторской задолженности и напоминания об оплате</span></label></li>
-          <li><label class="task"><input type="checkbox" value="3"><span>Проактивные уведомления клиентов о готовности заказа/доставке</span></label></li>
-          <li><label class="task"><input type="checkbox" value="3"><span>Согласование времени отгрузки, запрос доверенностей и данных водителя</span></label></li>
-          <li><label class="task"><input type="checkbox" value="3"><span>Сбор обратной связи и разрешение типовых претензий по регламенту</span></label></li>
+          <li><label class="task"><input type="checkbox" value="1" data-task="1"><span>Первичная консультация клиентов по базе знаний</span></label></li>
+          <li><label class="task"><input type="checkbox" value="1" data-task="2"><span>Разбор входящих писем/заявок и перенос в Excel</span></label></li>
+          <li><label class="task"><input type="checkbox" value="1" data-task="3"><span>Распознавание сканов и документов (доверенности, УПД, счета)</span></label></li>
+          <li><label class="task"><input type="checkbox" value="2" data-task="4"><span>Квалификация лидов и запись на встречу</span></label></li>
+          <li><label class="task"><input type="checkbox" value="2" data-task="5"><span>Автоматическое создание заказов и карточек в 1С или CRM</span></label></li>
+          <li><label class="task"><input type="checkbox" value="2" data-task="6"><span>Сверка план-факта и сборка сводных отчётов</span></label></li>
+          <li><label class="task"><input type="checkbox" value="2" data-task="7"><span>Контроль дебиторской задолженности и напоминания об оплате</span></label></li>
+          <li><label class="task"><input type="checkbox" value="3" data-task="8"><span>Проактивные уведомления клиентов о готовности заказа/доставке</span></label></li>
+          <li><label class="task"><input type="checkbox" value="3" data-task="9"><span>Согласование времени отгрузки, запрос доверенностей и данных водителя</span></label></li>
+          <li><label class="task"><input type="checkbox" value="3" data-task="10"><span>Сбор обратной связи и разрешение типовых претензий по регламенту</span></label></li>
         </ol>
       </section>
 
@@ -351,6 +354,7 @@
             <input id="discount" type="text" inputmode="decimal" aria-describedby="error">
           </label>
           <button type="submit">Рассчитать</button>
+          <button class="reset-button" id="reset-calculator" type="button">Сбросить</button>
         </div>
         <p id="error" class="error" role="alert" hidden></p>
         <div aria-live="polite">
@@ -410,10 +414,10 @@
           </section>
         </div>
         <div class="proposal-actions">
-          <button id="copy-proposal" type="button">Скопировать текст КП</button>
+          <button id="download-proposal" type="button">Скачать КП для Word (.doc)</button>
           <button id="print-proposal" type="button">Сохранить КП в PDF</button>
         </div>
-        <p id="copy-status" role="status"></p>
+        <p id="export-status" role="status"></p>
       </article>
     </section>
   </main>
@@ -445,6 +449,9 @@
 
     const form = document.querySelector('#calculator');
     const tasks = document.querySelector('#tasks');
+    const taskInputs = [...tasks.querySelectorAll('input[type="checkbox"]')];
+    const storageKey = 'ai-agent-calculator:inputs:v1';
+    const resetButton = document.querySelector('#reset-calculator');
     const reason = document.querySelector('#reason');
     const prices = document.querySelector('#prices');
     const implementation = document.querySelector('#implementation');
@@ -478,14 +485,13 @@
     const proposalText = document.querySelector('#proposal-text');
     const proposalDocument = document.querySelector('#proposal-document');
     const proposalHeading = document.querySelector('#proposal-heading');
-    const proposalBadge = document.querySelector('#proposal-badge');
     const proposalDate = document.querySelector('#proposal-date');
     const proposalChart = document.querySelector('#proposal-chart');
-    const proposalChartHeading = document.querySelector('#proposal-chart-heading');
     const proposalCaption = document.querySelector('#proposal-chart-caption');
     const printProposal = document.querySelector('#print-proposal');
-    const copyProposal = document.querySelector('#copy-proposal');
-    const copyStatus = document.querySelector('#copy-status');
+    const downloadProposal = document.querySelector('#download-proposal');
+    const exportStatus = document.querySelector('#export-status');
+    const savingsAssumption = 'Расчёт экономии выполнен исходя из автоматизации 75% рутины (25% времени оставлено на контроль со стороны сотрудников)';
     const hourFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6 });
     const rubles = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
     const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {
@@ -496,8 +502,6 @@
     let activeTariff;
     let activeLevel;
     let projection;
-    let copyTimer;
-    let proposalCopyText = '';
 
     function clearCalculation() {
       total.textContent = '—';
@@ -693,10 +697,9 @@
       projectionPanel.hidden = true;
       proposal.hidden = true;
       proposalText.replaceChildren();
-      proposalCopyText = '';
       generateProposal.setAttribute('aria-expanded', 'false');
       projectionHint.hidden = true;
-      resetCopyFeedback();
+      exportStatus.textContent = '';
     }
 
     function operatingDays(day, tariff) {
@@ -847,14 +850,13 @@
           `Накопленные затраты: ${formatProjectionCost(result.totalCost)}`,
           `Накопленная экономия: ${formatProjectionCost(result.savings)}`
         ], metrics: [
-          ['Окупаемость', paybackLabel(result.paybackDay).replace(/^Окупаемость: /, '')],
           ['Чистая выгода', formatProjectionCost(netBenefit)],
           ['ROI', `${rubles.format(roi)}%`]
-        ] }
+        ], assumption: savingsAssumption }
       ];
     }
 
-    function renderProposalSection({ title, intro, items, lines, total, note, metrics }, index) {
+    function renderProposalSection({ title, intro, items, lines, total, note, metrics, assumption }, index) {
       const section = document.createElement('section');
       section.className = 'proposal-section';
       const heading = document.createElement('h4');
@@ -894,6 +896,12 @@
         }
         section.append(grid);
       }
+      if (assumption) {
+        const paragraph = document.createElement('p');
+        paragraph.className = 'assumption-note';
+        paragraph.textContent = assumption;
+        section.append(paragraph);
+      }
       return section;
     }
 
@@ -903,47 +911,200 @@
       proposalDate.textContent = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long' }).format(today);
       proposalDate.dateTime = new Intl.DateTimeFormat('sv-SE').format(today);
       proposalText.replaceChildren(...sections.map(renderProposalSection));
-      resetCopyFeedback();
+      exportStatus.textContent = '';
       proposal.hidden = false;
       generateProposal.setAttribute('aria-expanded', 'true');
       renderPaybackChart(projection, proposalChart, proposalCaption);
-      const blocks = sections.map(({ title, intro, items, lines, total, note, metrics }, index) => [
-        `${index + 1}. ${title}`,
-        ...(items ? [intro, ...items.map((item, number) => `${number + 1}) ${item}`)] : lines),
-        total, note,
-        ...(metrics ?? []).map(([label, value]) => `${label}: ${value}`)
-      ].filter(Boolean).join('\n'));
-      proposalCopyText = [`${proposalBadge.textContent} · ${proposalDate.textContent}\n${proposalHeading.textContent}`, ...blocks, [
-        proposalChartHeading.textContent,
-        'По горизонтали — календарные дни от 0 до 180, по вертикали — рубли.',
-        'Линии: накопленные затраты и накопленная экономия.',
-        proposalCaption.textContent
-      ].join('\n')].join('\n\n');
     }
 
-    function resetCopyFeedback() {
-      clearTimeout(copyTimer);
-      copyProposal.textContent = 'Скопировать текст КП';
-      copyStatus.textContent = '';
-    }
-
-    async function copyProposalText() {
-      const current = projection;
-      resetCopyFeedback();
+    function saveForm() {
+      const state = {
+        tasks: taskInputs.filter(input => input.checked).map(input => input.dataset.task),
+        team: Object.fromEntries(teamInputs.map(input => [input.id, input.value])),
+        contributions: contributions.checked,
+        discount: discount.value
+      };
       try {
-        await navigator.clipboard.writeText(proposalCopyText);
-        if (projection !== current) return;
-        copyProposal.textContent = 'Скопировано!';
-        copyStatus.textContent = 'Текст КП скопирован.';
-        copyTimer = setTimeout(resetCopyFeedback, 2500);
+        localStorage.setItem(storageKey, JSON.stringify(state));
       } catch {
+        // The form still works when browser storage is unavailable.
+      }
+    }
+
+    function restoreForm() {
+      try {
+        const state = JSON.parse(localStorage.getItem(storageKey));
+        if (!state || typeof state !== 'object') return;
+        const selected = new Set(Array.isArray(state.tasks) ? state.tasks : []);
+        for (const input of taskInputs) input.checked = selected.has(input.dataset.task);
+        for (const input of teamInputs) {
+          const value = state.team?.[input.id];
+          if (typeof value === 'string') input.value = value;
+        }
+        contributions.checked = state.contributions === true;
+        if (typeof state.discount === 'string') discount.value = state.discount;
+      } catch {
+        // Ignore missing access and malformed saved data.
+      }
+    }
+
+    function resetCalculator() {
+      form.reset();
+      try {
+        localStorage.removeItem(storageKey);
+      } catch {
+        // Reset the visible form even if storage access has been revoked.
+      }
+      clearRoutineSummary();
+      routineSummary.querySelector('details').open = false;
+      clearProjection();
+      finalTotals.hidden = true;
+      updateEstimate();
+    }
+
+    async function proposalChartPng() {
+      const svg = proposalChart.cloneNode(false);
+      renderPaybackChart(projection, svg, document.createElement('figcaption'), 680);
+      const styles = [
+        ['text', ['font-family', 'font-size', 'fill']],
+        ['.chart-grid', ['stroke']],
+        ['polyline', ['fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-dasharray']],
+        ['.chart-break-even', ['fill', 'stroke', 'stroke-width']]
+      ];
+
+      for (const [selector, properties] of styles) {
+        for (const node of svg.querySelectorAll(selector)) {
+          const source = node.tagName.toLowerCase() === 'polyline'
+            ? proposalChart.querySelector('.' + node.getAttribute('class'))
+            : proposalChart.querySelector(selector);
+          const computed = getComputedStyle(source);
+          for (const property of properties) node.style.setProperty(property, computed.getPropertyValue(property));
+        }
+      }
+
+      svg.setAttribute('width', '680');
+      const source = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(source);
+      try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth * 2;
+        canvas.height = image.naturalHeight * 2;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const png = canvas.toDataURL('image/png');
+        if (!png.startsWith('data:image/png;base64,')) throw new Error('Chart image unavailable');
+        return png.split(',')[1];
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function wordProposalHtml(imageLocation) {
+      const doc = proposalDocument.cloneNode(true);
+      const svg = doc.querySelector('svg');
+      const chartImage = document.createElement('img');
+      chartImage.src = imageLocation;
+      chartImage.alt = svg.querySelector('desc').textContent;
+      chartImage.width = 600;
+      chartImage.height = 234;
+      svg.replaceWith(chartImage);
+
+      // Word imports tables and inline styles more reliably than CSS Grid and Flexbox.
+      for (const metrics of doc.querySelectorAll('.proposal-metrics')) {
+        const table = document.createElement('table');
+        table.className = 'word-metrics';
+        table.setAttribute('width', '100%');
+        const row = table.insertRow();
+        for (const metric of metrics.children) {
+          const cell = row.insertCell();
+          const label = document.createElement('strong');
+          label.textContent = metric.querySelector('dt').textContent;
+          cell.append(label, document.createElement('br'), metric.querySelector('dd').textContent);
+        }
+        metrics.replaceWith(table);
+      }
+      for (const section of doc.querySelectorAll('.proposal-section')) {
+        const table = document.createElement('table');
+        table.setAttribute('width', '100%');
+        table.className = 'word-section';
+        const cell = table.insertRow().insertCell();
+        cell.append(...section.childNodes);
+        section.replaceWith(table);
+      }
+      const title = proposalHeading.textContent;
+      return `<!doctype html>
+<html lang="ru" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>${title}</title>
+<style>
+@page Section1 { size: 595.3pt 841.9pt; margin: 36pt; }
+.Section1 { page: Section1; }
+body { font: 11pt Arial, sans-serif; color: #172f29; }
+h3 { font-size: 17pt; margin: 6pt 0 12pt; } h4 { font-size: 12pt; margin: 0 0 5pt; page-break-after: avoid; }
+p { margin: 0 0 4pt; } ol { margin: 4pt 0 4pt 20pt; }
+table { border-collapse: collapse; } .word-section { margin: 0 0 9pt; }
+.word-section > tbody > tr > td { border: 1pt solid #d5e4dd; border-left: 3pt solid #218064; padding: 8pt; vertical-align: top; }
+.word-metrics td { border: 1pt solid #cee2d8; background: #f0f7f3; padding: 6pt; vertical-align: top; }
+.proposal-badge { color: #155543; font-weight: bold; } .proposal-staff-total { font-weight: bold; }
+.assumption-note { font-size: 9pt; color: #586661; font-weight: normal; }
+.chart-card { margin: 0; } .chart-legend { margin: 0 0 4pt; } figcaption { font-weight: bold; }
+</style></head>
+<body><div class="Section1">${doc.innerHTML}</div></body></html>`;
+    }
+
+    function wordArchive(html, png, imageLocation) {
+      // Word's single-file HTML format resolves the image through its MIME Content-Location.
+      const boundary = '----=_KP_II_agent';
+      const encodedHtml = btoa(Array.from(new TextEncoder().encode(html), byte => String.fromCharCode(byte)).join(''));
+      const wrap = base64 => base64.match(/.{1,76}/g).join('\r\n');
+      return new Blob([[
+        'MIME-Version: 1.0',
+        `Content-Type: multipart/related; type="text/html"; boundary="${boundary}"`,
+        '',
+        `--${boundary}`,
+        'Content-Type: text/html; charset="utf-8"',
+        'Content-Transfer-Encoding: base64',
+        'Content-Location: file:///KP_II_agent.html',
+        '',
+        wrap(encodedHtml),
+        `--${boundary}`,
+        'Content-Type: image/png',
+        'Content-Transfer-Encoding: base64',
+        `Content-Location: ${imageLocation}`,
+        '',
+        wrap(png),
+        `--${boundary}--`,
+        ''
+      ].join('\r\n')], { type: 'application/msword' });
+    }
+
+    async function downloadWordProposal() {
+      const current = projection;
+      downloadProposal.disabled = true;
+      exportStatus.textContent = '';
+      try {
+        const png = await proposalChartPng();
         if (projection !== current) return;
-        const range = document.createRange();
-        range.selectNodeContents(proposalDocument);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        copyStatus.textContent = 'Браузер не разрешил копирование. Скопируйте выделенный текст вручную.';
+        const imageLocation = 'file:///KP_II_agent_chart.png';
+        const file = wordArchive(wordProposalHtml(imageLocation), png, imageLocation);
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'KP_II_agent.doc';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch {
+        if (projection === current) {
+          exportStatus.textContent = 'Не удалось подготовить КП для Word. Повторите попытку.';
+        }
+      } finally {
+        downloadProposal.disabled = false;
       }
     }
 
@@ -971,7 +1132,9 @@
     discount.addEventListener('input', clearCalculation);
     form.addEventListener('input', clearProjection);
     generateProposal.addEventListener('click', openProposal);
-    copyProposal.addEventListener('click', copyProposalText);
+    form.addEventListener('input', saveForm);
+    resetButton.addEventListener('click', resetCalculator);
+    downloadProposal.addEventListener('click', downloadWordProposal);
     printProposal.addEventListener('click', () => window.print());
     window.addEventListener('beforeprint', () => {
       if (!proposal.hidden) renderPaybackChart(projection, proposalChart, proposalCaption, 680);
@@ -1030,6 +1193,12 @@
       });
     });
 
+    const assumptionNote = document.createElement('p');
+    assumptionNote.className = 'assumption-note';
+    assumptionNote.textContent = savingsAssumption;
+    projectionPanel.querySelector('.projection-metrics').append(assumptionNote);
+
+    restoreForm();
     updateEstimate();
   </script>
 </body>
