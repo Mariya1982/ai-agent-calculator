@@ -155,6 +155,7 @@
     .proposal-doc p + p { margin-top: .2em; }
     .proposal-doc ol { margin: .35em 0; padding-left: 1.4em; }
     .proposal-doc .chart-card { padding: .5rem 0 0; border: 0; }
+    .proposal-payback { margin: .5rem 0 0; text-align: left; }
     .proposal-staff-total { font-weight: 700; border-top: 1px solid #d5e4dd; padding-top: .3em; }
     .proposal-metrics {
       display: grid;
@@ -412,8 +413,8 @@
                 <span>Накопленная экономия</span>
               </div>
               <svg id="proposal-chart" role="img" aria-labelledby="proposal-chart-title proposal-chart-description"></svg>
-              <figcaption id="proposal-chart-caption"></figcaption>
             </figure>
+            <p class="proposal-payback" id="proposal-payback"></p>
           </section>
         </div>
         <div class="proposal-actions">
@@ -493,7 +494,7 @@
     const proposalHeading = document.querySelector('#proposal-heading');
     const proposalDate = document.querySelector('#proposal-date');
     const proposalChart = document.querySelector('#proposal-chart');
-    const proposalCaption = document.querySelector('#proposal-chart-caption');
+    const proposalPayback = document.querySelector('#proposal-payback');
     const printProposal = document.querySelector('#print-proposal');
     const downloadProposal = document.querySelector('#download-proposal');
     const exportStatus = document.querySelector('#export-status');
@@ -818,12 +819,13 @@
           cx: x(crossing), cy: y(cost), r: 6, class: 'chart-break-even'
         }));
       }
-      caption.textContent = paybackLabel(result.paybackDay);
+      const captionText = caption ? paybackLabel(result.paybackDay) : '';
+      if (caption) caption.textContent = captionText;
 
       svg.replaceChildren(
         chartElement('title', { id: `${svg.id}-title` }, 'Накопленные затраты и экономия за 180 календарных дней'),
         chartElement('desc', { id: `${svg.id}-description` },
-          `Обслуживание и экономия начинаются после ${result.tariff.developmentDays} рабочих дней разработки. К концу полугодия затраты составят ${formatProjectionCost(result.totalCost)}, экономия — ${formatProjectionCost(result.savings)}. ${caption.textContent}`),
+          `Обслуживание и экономия начинаются после ${result.tariff.developmentDays} рабочих дней разработки. К концу полугодия затраты составят ${formatProjectionCost(result.totalCost)}, экономия — ${formatProjectionCost(result.savings)}.${captionText ? ` ${captionText}` : ''}`),
         ...plot
       );
     }
@@ -920,7 +922,16 @@
       exportStatus.textContent = '';
       proposal.hidden = false;
       generateProposal.setAttribute('aria-expanded', 'true');
-      renderPaybackChart(projection, proposalChart, proposalCaption);
+      renderPaybackChart(projection, proposalChart, null);
+      const label = paybackLabel(projection.paybackDay);
+      if (projection.paybackDay === null) {
+        proposalPayback.textContent = label;
+      } else {
+        const prefix = 'Окупаемость: ';
+        const term = document.createElement('strong');
+        term.textContent = label.slice(prefix.length);
+        proposalPayback.replaceChildren(prefix, term);
+      }
     }
 
     function saveForm() {
@@ -971,7 +982,7 @@
     async function proposalChartPng() {
       const svg = proposalChart.cloneNode(false);
       renderPaybackChart(
-        projection, svg, document.createElement('figcaption'), wordChartSourceWidth, wordChartSourceHeight
+        projection, svg, null, wordChartSourceWidth, wordChartSourceHeight
       );
       const styles = [
         ['text', ['font-family', 'font-size', 'fill']],
@@ -1042,6 +1053,7 @@
         const table = document.createElement('table');
         table.setAttribute('width', '100%');
         table.className = 'word-section';
+        if (section.classList.contains('chart-section')) table.classList.add('word-chart-section');
         const cell = table.insertRow().insertCell();
         cell.append(...section.childNodes);
         section.replaceWith(table);
@@ -1068,7 +1080,8 @@ table { border-collapse: collapse; } .word-section { margin: 0; }
 .word-metrics td { border: 1pt solid #cee2d8; background: #f0f7f3; padding: 6pt; vertical-align: top; }
 .proposal-badge { color: #155543; font-weight: bold; } .proposal-staff-total { font-weight: bold; }
 .assumption-note { font-size: 9pt; color: #586661; font-weight: normal; }
-.chart-card { margin: 0; } .chart-legend { margin: 0 0 4pt; } figcaption { margin-top: 12px; text-align: left; font-weight: bold; }
+.chart-card { margin: 0; } .chart-legend { margin: 0 0 4pt; } .proposal-payback { margin: 8px 0 0; text-align: left; }
+.word-chart-section { page-break-inside: avoid; }
 </style></head>
 <body><div class="Section1">${doc.innerHTML}</div></body></html>`;
     }
@@ -1127,13 +1140,13 @@ table { border-collapse: collapse; } .word-section { margin: 0; }
     downloadProposal.addEventListener('click', downloadWordProposal);
     printProposal.addEventListener('click', () => window.print());
     window.addEventListener('beforeprint', () => {
-      if (!proposal.hidden) renderPaybackChart(projection, proposalChart, proposalCaption, 680);
+      if (!proposal.hidden) renderPaybackChart(projection, proposalChart, null, 680);
     });
 
     const chartObserver = new ResizeObserver(() => {
       if (!projection) return;
       renderPaybackChart(projection);
-      if (!proposal.hidden) renderPaybackChart(projection, proposalChart, proposalCaption);
+      if (!proposal.hidden) renderPaybackChart(projection, proposalChart, null);
     });
     chartObserver.observe(chart.parentElement);
     chartObserver.observe(proposalChart.parentElement);
