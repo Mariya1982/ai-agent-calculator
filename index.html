@@ -71,6 +71,32 @@
     .routine-summary { margin-top: 1.5rem; }
     .routine-summary details { margin-top: 1rem; border-top: 1px solid #5b8076; padding-top: .75rem; }
     .routine-summary summary { cursor: pointer; font-weight: 700; }
+    .projection { display: grid; gap: 1.25rem; }
+    .projection h3 { margin: 0; }
+    .projection .prices { margin: .75rem 0 0; }
+    .projection .prices dd { overflow-wrap: anywhere; }
+    .chart-card, .proposal-card {
+      margin: 0;
+      padding: clamp(.85rem, 3vw, 1.5rem);
+      border-radius: 1rem;
+      border: 1px solid #c6d9d0;
+      background: white;
+    }
+    .chart-card svg { display: block; width: 100%; max-width: 780px; margin: .5rem auto 0; }
+    .chart-card svg text { fill: #435c55; font: 11px system-ui, sans-serif; }
+    .chart-grid { stroke: #d7e4de; }
+    .chart-cost, .chart-saving { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+    .chart-cost { stroke: #a44c24; stroke-dasharray: 6 3; }
+    .chart-saving { stroke: #08705d; }
+    .chart-break-even { fill: #ffd057; stroke: #6a410a; stroke-width: 2; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .5rem; }
+    .chart-legend span::before { content: ''; display: inline-block; vertical-align: middle; width: 1.3rem; margin-right: .4rem; border-top: 3px solid #08705d; }
+    .chart-legend span:first-child::before { border-top: 3px dashed #a44c24; }
+    .chart-card figcaption { font-weight: 700; }
+    .proposal-card pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .proposal-card [role="status"]:not(:empty) { margin-top: .5rem; }
+    .projection-hint { margin-top: .75rem; color: #435c55; }
+    .projection > button { justify-self: start; max-width: 100%; text-align: left; }
     .final-totals { margin: 1rem 0 0; overflow-wrap: anywhere; }
     .routine-summary h3, .routine-summary h4 { margin: 0; }
     .routine-summary article { margin-top: 1rem; }
@@ -244,6 +270,36 @@
         </div>
       </section>
     </form>
+
+    <p id="projection-hint" class="projection-hint" role="status" hidden></p>
+    <section id="projection" class="projection" aria-labelledby="projection-heading" hidden>
+      <div class="result">
+        <h2 id="projection-heading">Окупаемость за 6 месяцев</h2>
+        <dl class="prices" aria-live="polite">
+          <div><dt>Срок окупаемости от старта</dt><dd id="payback-day"></dd></div>
+          <div><dt>Чистая выгода за 6 месяцев</dt><dd id="net-benefit"></dd></div>
+          <div><dt>Накопленные затраты</dt><dd id="project-cost"></dd></div>
+          <div><dt>Накопленная экономия</dt><dd id="project-savings"></dd></div>
+          <div><dt>ROI за 6 месяцев</dt><dd id="roi-value"></dd></div>
+        </dl>
+      </div>
+      <figure class="chart-card">
+        <h3>График окупаемости</h3>
+        <div class="chart-legend">
+          <span>Накопленные затраты</span>
+          <span>Накопленная экономия</span>
+        </div>
+        <svg id="payback-chart" role="img" aria-labelledby="chart-title chart-description"></svg>
+        <figcaption id="chart-caption"></figcaption>
+      </figure>
+      <button id="generate-proposal" type="button" aria-controls="proposal" aria-expanded="false">Сформировать КП на согласование</button>
+      <article id="proposal" class="proposal-card" aria-labelledby="proposal-heading" hidden>
+        <h3 id="proposal-heading">КП на согласование руководителю</h3>
+        <pre id="proposal-text"></pre>
+        <button id="copy-proposal" type="button">Скопировать текст КП</button>
+        <p id="copy-status" role="status"></p>
+      </article>
+    </section>
   </main>
 
   <script>
@@ -251,18 +307,21 @@
       1: {
         name: 'Базовый',
         implementation: 30000,
+        developmentDays: 5,
         maintenance: 5000,
         explanation: 'Агент работает с текстами, почтой и таблицами по готовым регламентам без вмешательства в ваши учётные базы (1С/CRM) — запуск проходит быстро и безопасно'
       },
       2: {
         name: 'Интеграционный',
         implementation: 60000,
+        developmentDays: 10,
         maintenance: 10000,
         explanation: 'Среди выбранных задач есть работа с учётными системами и базами данных — потребуется настройка безопасного обмена информацией (интеграции) с вашей 1С, CRM или графиками план-факта'
       },
       3: {
         name: 'Автономный',
         implementation: 100000,
+        developmentDays: 15,
         maintenance: 15000,
         explanation: 'Вы выбрали задачи, где агент сам инициирует переписку с клиентами, запрашивает документы и ведёт диалог — для этого нужна сложная многошаговая логика сценариев и контроль качества ответов'
       }
@@ -290,6 +349,18 @@
     const monthlyWorkHours = 168;
     const monthlyWorkDays = 21;
     const contributionMultiplier = 1.3;
+    const projectionMonths = 6;
+    const projectionDays = projectionMonths * monthlyWorkDays;
+    const routineAutomationShare = .75;
+    const projectionPanel = document.querySelector('#projection');
+    const projectionHint = document.querySelector('#projection-hint');
+    const chart = document.querySelector('#payback-chart');
+    const chartCaption = document.querySelector('#chart-caption');
+    const generateProposal = document.querySelector('#generate-proposal');
+    const proposal = document.querySelector('#proposal');
+    const proposalText = document.querySelector('#proposal-text');
+    const copyProposal = document.querySelector('#copy-proposal');
+    const copyStatus = document.querySelector('#copy-status');
     const hourFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6 });
     const rubles = new Intl.NumberFormat('ru-RU');
     const rublesWithKopecks = new Intl.NumberFormat('ru-RU', {
@@ -298,6 +369,8 @@
     });
 
     let activeTariff;
+    let projection;
+    let copyTimer;
 
     function clearCalculation() {
       total.textContent = '—';
@@ -371,6 +444,7 @@
     function calculateRoutineCosts() {
       const multiplier = contributions.checked ? contributionMultiplier : 1;
       const breakdown = [];
+      let employees = 0;
       let totalHours = 0;
       let totalDailyCost = 0;
 
@@ -386,7 +460,7 @@
             teamError.hidden = false;
             input.setAttribute('aria-invalid', 'true');
             input.focus();
-            return false;
+            return null;
           }
           values[input.name] = value;
         }
@@ -395,6 +469,7 @@
         const hourlyCost = values.salary * multiplier / monthlyWorkHours;
         const dailyCost = hours * hourlyCost;
         breakdown.push({ grade, hours, dailyCost });
+        employees += values.count;
         totalHours += hours;
         totalDailyCost += dailyCost;
       }
@@ -402,7 +477,7 @@
       if (!Number.isFinite(totalHours) || !Number.isFinite(totalDailyCost * monthlyWorkDays)) {
         teamError.textContent = 'Сумма затрат слишком велика для расчёта. Проверьте числа в полях команды.';
         teamError.hidden = false;
-        return false;
+        return null;
       }
 
       const monthlyCost = formatRoutineCost(totalDailyCost * monthlyWorkDays);
@@ -414,7 +489,7 @@
       routineBreakdown.replaceChildren(...breakdown.map(entry => renderRoutineRow(entry)));
       monthlyTotal.textContent = monthlyCost;
       routineSummary.hidden = false;
-      return true;
+      return { employees, hours: totalHours, dailyCost: totalDailyCost };
     }
 
     function formatRoutineCost(amount) {
@@ -484,6 +559,179 @@
       }
     }
 
+    function clearProjection() {
+      projection = undefined;
+      projectionPanel.hidden = true;
+      proposal.hidden = true;
+      proposalText.textContent = '';
+      generateProposal.setAttribute('aria-expanded', 'false');
+      projectionHint.hidden = true;
+      resetCopyFeedback();
+    }
+
+    function projectReturn(implementationCost, tariff, routine) {
+      const dailySaving = routine.dailyCost * routineAutomationShare;
+      const monthlySaving = routine.dailyCost * (monthlyWorkDays * routineAutomationShare);
+      const monthlyMargin = monthlySaving - tariff.maintenance;
+      const marginTolerance = Number.EPSILON * tariff.maintenance * 4;
+      const totalCost = implementationCost + tariff.maintenance * projectionMonths;
+      const savings = dailySaving * (projectionDays - tariff.developmentDays);
+      if (!Number.isFinite(savings)) return null;
+
+      const netBenefit = savings - totalCost;
+      let intersection = null;
+      let paybackDay = null;
+      if (monthlyMargin > marginTolerance) {
+        intersection = (implementationCost + dailySaving * tariff.developmentDays) / (monthlyMargin / monthlyWorkDays);
+        // Keep exact whole-day crossings on that day despite floating-point noise.
+        const nearestDay = Math.round(intersection);
+        const tolerance = Number.EPSILON * intersection * 4;
+        paybackDay = Math.abs(intersection - nearestDay) <= tolerance ? nearestDay : Math.ceil(intersection);
+        paybackDay = Math.max(tariff.developmentDays + 1, paybackDay);
+      }
+
+      return {
+        implementationCost, tariff, routine, totalCost, savings, netBenefit, intersection, paybackDay,
+        roi: netBenefit / totalCost * 100
+      };
+    }
+
+    function paybackLabel(day) {
+      if (day === null) return 'При текущих параметрах проект не окупится.';
+      const term = `${rubles.format(day)}-й рабочий день`;
+      return day > projectionDays ? `${term} (за пределами 6 месяцев)` : term;
+    }
+
+    function showProjection(result) {
+      projection = result;
+      projectionPanel.querySelector('#payback-day').textContent = paybackLabel(result.paybackDay);
+      projectionPanel.querySelector('#project-cost').textContent = formatRoutineCost(result.totalCost);
+      projectionPanel.querySelector('#project-savings').textContent = formatRoutineCost(result.savings);
+      projectionPanel.querySelector('#net-benefit').textContent = formatRoutineCost(result.netBenefit);
+      projectionPanel.querySelector('#roi-value').textContent = `${rublesWithKopecks.format(result.roi)}%`;
+      projectionPanel.hidden = false;
+      renderPaybackChart(result);
+    }
+
+    function chartElement(tag, attributes, content) {
+      const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+      if (content !== undefined) element.textContent = content;
+      return element;
+    }
+
+    function renderPaybackChart(result) {
+      const width = Math.max(240, Math.min(780, Math.floor(chart.clientWidth)));
+      const height = 265;
+      const left = 64;
+      const right = width - 18;
+      const top = 27;
+      const bottom = height - 52;
+      const upper = Math.max(result.totalCost, result.savings);
+      const x = day => left + day / projectionDays * (right - left);
+      const y = amount => bottom - amount / upper * (bottom - top);
+      chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      chart.setAttribute('height', height);
+
+      const plot = [chartElement('text', { x: 4, y: 15 }, 'Рубли')];
+      const axisNumbers = new Intl.NumberFormat('ru-RU', {
+        notation: upper >= 1e15 ? 'scientific' : 'compact', maximumFractionDigits: 1
+      });
+
+      for (let tick = 0; tick <= 4; tick++) {
+        const amount = upper * (tick / 4);
+        const row = y(amount);
+        plot.push(chartElement('line', { x1: left, x2: right, y1: row, y2: row, class: 'chart-grid' }));
+        plot.push(chartElement('text', { x: left - 8, y: row + 4, 'text-anchor': 'end' }, axisNumbers.format(amount)));
+      }
+
+      for (let month = 0; month <= projectionMonths; month++) {
+        const day = month * monthlyWorkDays;
+        const column = x(day);
+        plot.push(chartElement('line', { x1: column, x2: column, y1: top, y2: bottom, class: 'chart-grid' }));
+        plot.push(chartElement('text', { x: column, y: bottom + 17, 'text-anchor': 'middle' }, day));
+        plot.push(chartElement('text', { x: column, y: bottom + 38, 'text-anchor': 'middle' }, month));
+      }
+      plot.push(chartElement('text', { x: 4, y: bottom + 17 }, 'Дни'));
+      plot.push(chartElement('text', { x: 4, y: bottom + 38 }, 'Месяцы'));
+      plot.push(chartElement('polyline', {
+        id: 'cost-line', class: 'chart-cost',
+        points: `${x(0)},${y(result.implementationCost)} ${x(projectionDays)},${y(result.totalCost)}`
+      }));
+      plot.push(chartElement('polyline', {
+        id: 'saving-line', class: 'chart-saving',
+        points: `${x(0)},${y(0)} ${x(result.tariff.developmentDays)},${y(0)} ${x(projectionDays)},${y(result.savings)}`
+      }));
+
+      if (result.paybackDay !== null && result.paybackDay <= projectionDays) {
+        const crossing = Math.min(result.intersection, projectionDays);
+        const cost = result.implementationCost + result.tariff.maintenance * (crossing / monthlyWorkDays);
+        plot.push(chartElement('circle', {
+          id: 'break-even-marker', cx: x(crossing), cy: y(cost), r: 6, class: 'chart-break-even'
+        }));
+        chartCaption.textContent = `Окупаемость: ${paybackLabel(result.paybackDay)}.`;
+      } else {
+        chartCaption.textContent = paybackLabel(result.paybackDay);
+      }
+
+      chart.replaceChildren(
+        chartElement('title', { id: 'chart-title' }, 'Накопленные затраты и экономия за 126 рабочих дней'),
+        chartElement('desc', { id: 'chart-description' },
+          `Экономия начинается после ${result.tariff.developmentDays} рабочих дней разработки. К концу полугодия затраты составят ${formatRoutineCost(result.totalCost)}, экономия — ${formatRoutineCost(result.savings)}. ${chartCaption.textContent}`),
+        ...plot
+      );
+    }
+
+    function openProposal() {
+      const { tariff, routine, implementationCost, paybackDay, netBenefit } = projection;
+      const selectedTasks = [...tasks.querySelectorAll('input:checked')].map(input => input.labels[0].textContent.trim());
+      const lines = [
+        'Прошу согласовать внедрение ИИ-агента для следующих задач:',
+        ...selectedTasks.map((task, index) => `${index + 1}. ${task}`),
+        '',
+        `Рекомендованный уровень: ${reason.textContent}`,
+        `Срок разработки, рабочих дней: ${tariff.developmentDays}.`,
+        `Численность команды, чел.: ${rubles.format(routine.employees)}.`,
+        `Рутина, ч/день: ${hourFormat.format(routine.hours)}.`,
+        `Текущие затраты на рутину: ${formatRoutineCost(routine.dailyCost)} в день и ${formatRoutineCost(routine.dailyCost * monthlyWorkDays)} в месяц.`,
+        '',
+        `Стоимость внедрения со скидкой: ${formatRoutineCost(implementationCost)}`,
+        `Ежемесячное обслуживание: ${formatRoutineCost(tariff.maintenance)}`,
+        paybackDay === null ? paybackLabel(paybackDay) : `Окупаемость: ${paybackLabel(paybackDay)}.`,
+        `Чистая выгода за 6 месяцев: ${formatRoutineCost(netBenefit)}`
+      ];
+      proposalText.textContent = lines.join('\n');
+      resetCopyFeedback();
+      proposal.hidden = false;
+      generateProposal.setAttribute('aria-expanded', 'true');
+    }
+
+    function resetCopyFeedback() {
+      clearTimeout(copyTimer);
+      copyProposal.textContent = 'Скопировать текст КП';
+      copyStatus.textContent = '';
+    }
+
+    async function copyProposalText() {
+      const current = projection;
+      resetCopyFeedback();
+      try {
+        await navigator.clipboard.writeText(`КП на согласование руководителю\n\n${proposalText.textContent}`);
+        if (projection !== current) return;
+        copyProposal.textContent = 'Скопировано!';
+        copyStatus.textContent = 'Текст КП скопирован.';
+        copyTimer = setTimeout(resetCopyFeedback, 2500);
+      } catch {
+        if (projection !== current) return;
+        const range = document.createRange();
+        range.selectNodeContents(proposalText);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyStatus.textContent = 'Браузер не разрешил копирование. Скопируйте выделенный текст вручную.';
+      }
+    }
+
     for (const input of [...teamInputs, discount]) {
       input.addEventListener('focus', () => input.select());
       input.addEventListener('click', () => input.select());
@@ -506,29 +754,52 @@
     team.addEventListener('input', clearRoutineSummary);
     tasks.addEventListener('change', updateEstimate);
     discount.addEventListener('input', clearCalculation);
+    form.addEventListener('input', clearProjection);
+    generateProposal.addEventListener('click', openProposal);
+    copyProposal.addEventListener('click', copyProposalText);
+    new ResizeObserver(() => {
+      if (projection) renderPaybackChart(projection);
+    }).observe(chart.parentElement);
 
     form.addEventListener('submit', event => {
       event.preventDefault();
       clearCalculation();
       clearRoutineSummary();
-      const routineValid = calculateRoutineCosts();
+      clearProjection();
+      const routine = calculateRoutineCosts();
       finalTotals.hidden = false;
       const parsedDiscount = parseDiscount(discount.value);
       if (parsedDiscount === null) {
         error.textContent = 'Введите скидку числом от 0 до 100.';
         error.hidden = false;
         discount.setAttribute('aria-invalid', 'true');
-        if (routineValid) discount.focus();
+        if (routine) discount.focus();
         return;
       }
 
       if (!activeTariff) {
         total.textContent = 'Отметьте хотя бы одну задачу.';
+        projectionHint.textContent = 'Для расчёта окупаемости отметьте хотя бы одну задачу ИИ-агента.';
+        projectionHint.hidden = false;
         return;
       }
 
       const kopecks = discountedKopecks(activeTariff.implementation, parsedDiscount);
-      total.textContent = `${rublesWithKopecks.format(Number(kopecks) / 100)} руб.`;
+      const implementationCost = Number(kopecks) / 100;
+      total.textContent = formatRoutineCost(implementationCost);
+      if (!routine || routine.dailyCost <= 0) {
+        projectionHint.textContent = 'Для расчёта окупаемости укажите положительные затраты отдела на рутину.';
+        projectionHint.hidden = false;
+        return;
+      }
+
+      const result = projectReturn(implementationCost, activeTariff, routine);
+      if (!result) {
+        projectionHint.textContent = 'Сумма за полгода слишком велика для расчёта. Проверьте числа в полях команды.';
+        projectionHint.hidden = false;
+        return;
+      }
+      showProjection(result);
     });
 
     updateEstimate();
